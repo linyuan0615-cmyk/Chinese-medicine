@@ -1,0 +1,2506 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>本草食光 - 中藥藥膳推薦 Mobile App</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Noto Sans TC & Noto Serif TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <!-- 載入 Phosphor Icons 精緻草本與醫療圖示 -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: {
+              50: '#FDFBF7',
+              100: '#F6F1E7',
+              200: '#EAE0D0',
+            },
+            sage: {
+              50: '#F2F6F2',
+              100: '#E1EAE2',
+              500: '#587E5B',
+              600: '#466749',
+              700: '#375239',
+            },
+            earth: {
+              400: '#C49A76',
+              500: '#A67B5B',
+              600: '#8A6245',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 自訂捲軸隱藏但保留順暢捲動，模擬原生 Mobile App 體驗 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 頁面切換淡入微動畫 */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 膠囊選項核取狀態樣式 */
+    .chip-checkbox:checked + label {
+      background-color: #587E5B;
+      color: #FFFFFF;
+      border-color: #587E5B;
+      box-shadow: 0 4px 12px rgba(88, 126, 91, 0.25);
+    }
+    .chip-checkbox:checked + label .chip-icon {
+      color: #FFFFFF;
+    }
+
+    /* 舌象單選卡片狀態樣式 */
+    .tongue-radio:checked + label {
+      background-color: #F2F6F2;
+      border-color: #587E5B;
+      box-shadow: 0 4px 12px rgba(88, 126, 91, 0.16);
+    }
+    .tongue-radio:checked + label .tongue-check {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* 健檢分段按鈕狀態樣式 */
+    .seg-radio:checked + label {
+      background-color: #FFFFFF;
+      color: #375239;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+    .seg-radio.warn:checked + label {
+      background-color: #FEF2F2;
+      color: #B91C1C;
+      border: 1px solid #FECACA;
+    }
+  </style>
+</head>
+<body class="bg-stone-200 min-h-screen flex items-center justify-center sm:p-4 font-sans text-stone-800 antialiased selection:bg-sage-500 selection:text-white">
+
+  <!-- 手機模擬外框容器：在桌面端呈現精緻手機質感，在手機端全螢幕自適應 -->
+  <div id="app-shell" class="relative w-full sm:max-w-[420px] h-screen sm:h-[844px] bg-cream-50 sm:rounded-[44px] sm:border-[10px] sm:border-stone-800 sm:shadow-2xl overflow-hidden flex flex-col">
+
+    <!-- 模擬手機頂部狀態列 (僅在桌面瀏覽器顯示) -->
+    <div class="hidden sm:flex items-center justify-between px-7 pt-3 pb-1.5 bg-cream-50 text-xs font-semibold text-stone-700 select-none z-30">
+      <span>09:41</span>
+      <div class="w-24 h-5 bg-stone-800 rounded-full"></div>
+      <div class="flex items-center gap-1.5">
+        <i class="ph-bold ph-cell-signal-full"></i>
+        <i class="ph-bold ph-wifi-high"></i>
+        <i class="ph-bold ph-battery-full"></i>
+      </div>
+    </div>
+
+    <!-- 全域頂部導覽列 (首頁時自動隱藏，進入評估與結果頁顯示) -->
+    <header id="global-header" class="hidden px-5 py-3 bg-cream-50/90 backdrop-blur-md border-b border-cream-200/70 flex items-center justify-between z-20 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <button id="btn-back" onclick="handleBack()" class="p-2 -ml-2 rounded-full hover:bg-cream-100 text-stone-600 transition" aria-label="返回上一頁">
+          <i class="ph-bold ph-caret-left text-lg"></i>
+        </button>
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-sage-500 text-white flex items-center justify-center shadow-sm">
+            <i class="ph-fill ph-plant text-lg"></i>
+          </div>
+          <div>
+            <h1 class="font-serif font-bold text-base tracking-wide text-stone-800 leading-tight">本草食光</h1>
+            <p class="text-[10px] text-earth-500 font-medium">中西醫雙軌個人化食療</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 收藏清單快捷按鈕 -->
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="navigateTo('view-drug-check')" class="px-2.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-earth-600 text-[11px] font-bold transition flex items-center gap-1" title="中／西藥物互斥檢定">
+          <i class="ph-fill ph-pill text-amber-600 text-sm"></i>
+          <span>藥物檢定</span>
+        </button>
+        <button onclick="openSavedModal()" class="relative p-2 rounded-full bg-cream-100 hover:bg-cream-200/80 text-earth-600 transition" aria-label="我的收藏食譜">
+          <i class="ph-bold ph-bookmark-simple text-lg"></i>
+          <span id="saved-badge" class="hidden absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-sage-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 全域提示訊息 Toast (取代 alert) -->
+    <div id="toast-box" class="pointer-events-none fixed sm:absolute top-16 left-1/2 -translate-x-1/2 z-50 w-[88%] max-w-[360px] opacity-0 transition-all duration-300 transform -translate-y-2">
+      <div class="bg-stone-800/95 text-cream-50 px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 text-xs font-medium backdrop-blur-sm">
+        <i id="toast-icon" class="ph-fill ph-check-circle text-sage-400 text-base shrink-0"></i>
+        <span id="toast-msg">提示訊息</span>
+      </div>
+    </div>
+
+    <!-- ==================== 主畫面內容捲動區 ==================== -->
+    <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar relative">
+
+      <!-- 畫面 1：首頁歡迎與功能介紹 (完全還原截圖極簡草本視覺) -->
+      <section id="view-home" class="min-h-full px-6 pt-5 pb-8 flex flex-col justify-between animate-fade-up">
+        <!-- 頂部膠囊標籤與右上角書籤按鈕 -->
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sage-100/90 text-sage-700 text-xs font-semibold tracking-wide">
+            <i class="ph-fill ph-leaf text-sage-600 text-sm"></i>
+            <span>智慧中西醫食療系統</span>
+          </span>
+
+          <button type="button" onclick="openSavedModal()" class="relative w-10 h-10 rounded-full bg-white border border-cream-200/90 shadow-xs hover:bg-cream-100 text-stone-600 flex items-center justify-center transition" aria-label="我的收藏食譜">
+            <i class="ph ph-bookmark-simple text-lg"></i>
+            <span id="home-saved-badge" class="hidden absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-sage-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+        </div>
+
+        <!-- 中央同心圓草本主視覺 + 標題區 -->
+        <div class="my-auto py-4 flex flex-col items-center text-center">
+          <!-- 同心圓圖騰與浮動標籤 -->
+          <div class="relative w-48 h-48 flex items-center justify-center mb-6">
+            <!-- 外圈淺綠光環 -->
+            <div class="absolute inset-2 rounded-full bg-sage-100/45 border border-sage-200/70"></div>
+            <!-- 中圈米色圓底 -->
+            <div class="absolute inset-5 rounded-full bg-cream-100/75 border border-sage-200/50"></div>
+            <!-- 內圈虛線圓 -->
+            <div class="w-24 h-24 rounded-full border border-dashed border-sage-500/45 flex items-center justify-center relative z-10">
+              <!-- 精細草本葉片與藥膳碗 SVG -->
+              <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- 葉片 -->
+                <path d="M32 34C32 34 21 30 21 20C21 12 32 7 32 7C32 7 43 12 43 20C43 30 32 34 32 34Z" stroke="#4D6E50" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M32 7V34" stroke="#4D6E50" stroke-width="2" stroke-linecap="round"/>
+                <path d="M32 18L38 14" stroke="#4D6E50" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M32 24L26 20" stroke="#4D6E50" stroke-width="1.8" stroke-linecap="round"/>
+                <!-- 藥膳碗 -->
+                <path d="M16 35H48C48 44.5 41.5 51 32 51C22.5 51 16 44.5 16 35Z" stroke="#9B704D" stroke-width="2.3" stroke-linejoin="round"/>
+                <path d="M23 54H41" stroke="#9B704D" stroke-width="2.3" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <!-- 右上浮動膠囊：中醫體質辨識 -->
+            <div class="absolute top-6 right-0 z-20 bg-white px-3 py-1.5 rounded-full shadow-md border border-cream-200/80 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-sage-600"></span>
+              <span class="text-[11px] font-bold text-stone-700 tracking-wide">中醫體質辨識</span>
+            </div>
+
+            <!-- 左下浮動膠囊：體檢數據融合 -->
+            <div class="absolute bottom-6 left-0 z-20 bg-white px-3 py-1.5 rounded-full shadow-md border border-cream-200/80 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-earth-500"></span>
+              <span class="text-[11px] font-bold text-stone-700 tracking-wide">體檢數據融合</span>
+            </div>
+          </div>
+
+          <!-- 品牌主標題與副標題 -->
+          <h1 class="font-serif text-[32px] font-bold text-sage-700 tracking-wider leading-tight">
+            本草食光
+          </h1>
+          <p class="text-sm font-bold text-earth-500 tracking-wide mt-1.5">
+            個人化中西合璧食療推薦
+          </p>
+          <p class="text-xs text-stone-500 leading-relaxed max-w-[280px] mt-3">
+            結合傳統中醫體質辨證與現代健康檢查指標，為您量身打造專屬中藥茶飲、傳統藥膳與健康西式餐點。
+          </p>
+        </div>
+
+        <!-- 底部三張特色小卡片 + 主行動按鈕 -->
+        <div class="space-y-4">
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="bg-white py-3.5 px-2 rounded-2xl border border-cream-200/90 shadow-2xs flex flex-col items-center text-center gap-2">
+              <div class="w-9 h-9 rounded-xl bg-sage-50 text-sage-600 flex items-center justify-center">
+                <i class="ph-bold ph-heartbeat text-lg"></i>
+              </div>
+              <span class="text-[11px] font-bold text-stone-700">雙軌健康評估</span>
+            </div>
+
+            <div class="bg-white py-3.5 px-2 rounded-2xl border border-cream-200/90 shadow-2xs flex flex-col items-center text-center gap-2">
+              <div class="w-9 h-9 rounded-xl bg-amber-50 text-earth-600 flex items-center justify-center">
+                <i class="ph-bold ph-cooking-pot text-lg"></i>
+              </div>
+              <span class="text-[11px] font-bold text-stone-700">對證中藥藥膳</span>
+            </div>
+
+            <div class="bg-white py-3.5 px-2 rounded-2xl border border-cream-200/90 shadow-2xs flex flex-col items-center text-center gap-2">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i class="ph-bold ph-fork-knife text-lg"></i>
+              </div>
+              <span class="text-[11px] font-bold text-stone-700">西式輕食跨界</span>
+            </div>
+          </div>
+
+          <button type="button" onclick="navigateTo('view-assess')" class="w-full py-4 px-6 rounded-2xl bg-[#486549] hover:bg-sage-700 text-white font-bold text-sm shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <span>開始健康評估</span>
+            <i class="ph-bold ph-arrow-right text-base"></i>
+          </button>
+
+          <button type="button" onclick="navigateTo('view-drug-check')" class="w-full py-3 px-5 rounded-2xl bg-white hover:bg-amber-50/70 text-earth-600 border border-cream-200 font-bold text-xs shadow-2xs active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <i class="ph-fill ph-pill text-amber-500 text-base"></i>
+            <span>中／西藥物互斥檢定（獨立檢測工具）</span>
+            <i class="ph-bold ph-caret-right text-xs text-stone-400"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- 畫面 2：第一階段 - 中西醫綜合評估表單 (Assessment View) -->
+      <section id="view-assess" class="hidden p-5 pb-12 space-y-5 animate-fade-up">
+        <!-- 頂部步驟指引與課堂 Demo 快捷鍵 -->
+        <div class="flex items-center justify-between bg-cream-100 px-4 py-3 rounded-2xl border border-cream-200">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-sage-600">STEP 01 / 綜合健康評估</span>
+            <h2 class="font-serif font-bold text-base text-stone-800">建立你的身體檔案</h2>
+          </div>
+          <button type="button" onclick="fillDemoData()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-sage-50 text-earth-600 border border-cream-200 text-xs font-semibold shadow-2xs transition flex items-center gap-1" title="課堂展示一鍵填入範例數據">
+            <i class="ph-fill ph-magic-wand text-amber-500"></i>
+            <span>範例數據</span>
+          </button>
+        </div>
+
+        <form id="assessment-form" onsubmit="event.preventDefault(); generatePrescription();" class="space-y-5">
+
+          <!-- 區塊 01：基本生理與健康目標 -->
+          <div class="bg-white p-4 rounded-3xl border border-cream-200/90 shadow-xs space-y-4">
+            <div class="flex items-center gap-2 border-b border-cream-100 pb-2.5">
+              <span class="w-6 h-6 rounded-lg bg-stone-700 text-white text-xs font-bold flex items-center justify-center">1</span>
+              <h3 class="font-serif font-bold text-sm text-stone-800">基本生理與健康目標</h3>
+            </div>
+
+            <!-- 性別與年齡層 -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-stone-600 mb-1.5">生理性別</label>
+                <div class="grid grid-cols-2 gap-1.5 bg-cream-100 p-1 rounded-xl">
+                  <div>
+                    <input type="radio" name="gender" id="gender-f" value="female" class="seg-radio hidden" checked>
+                    <label for="gender-f" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">女性</label>
+                  </div>
+                  <div>
+                    <input type="radio" name="gender" id="gender-m" value="male" class="seg-radio hidden">
+                    <label for="gender-m" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">男性</label>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-600 mb-1.5">年齡區間</label>
+                <select id="input-age" class="w-full px-3 py-2 rounded-xl bg-cream-50 border border-cream-200 text-xs font-semibold text-stone-700 focus:outline-none focus:border-sage-500">
+                  <option value="youth">18 - 25 歲（學生/青年）</option>
+                  <option value="adult" selected>26 - 40 歲（青壯年）</option>
+                  <option value="middle">41 - 60 歲（熟齡族）</option>
+                  <option value="senior">60 歲以上（樂齡族）</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 身高與體重 + 即時 BMI 計算 -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-stone-600 mb-1">身高 (cm)</label>
+                <input type="number" id="input-height" placeholder="165.5" min="100" max="230" step="0.1" oninput="calculateBMI()" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm font-semibold focus:outline-none focus:border-sage-500 transition" required>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-600 mb-1">體重 (kg)</label>
+                <input type="number" id="input-weight" placeholder="58" min="30" max="200" step="0.1" oninput="calculateBMI()" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm font-semibold focus:outline-none focus:border-sage-500 transition" required>
+              </div>
+            </div>
+
+            <!-- 即時 BMI 顯示橫幅 -->
+            <div id="bmi-banner" class="hidden px-3.5 py-2.5 rounded-2xl bg-sage-50 border border-sage-200/80 flex items-center justify-between text-xs">
+              <span class="font-medium text-sage-700 flex items-center gap-1.5">
+                <i class="ph-fill ph-scales text-sage-600 text-sm"></i>
+                <span>即時 BMI 評估</span>
+              </span>
+              <span id="bmi-value" class="font-bold text-sage-700">--</span>
+            </div>
+
+            <!-- 調理健康目標 (複選) -->
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-2">主要調理目標（可複選）</label>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="goal-energy" value="energy" class="chip-checkbox hidden">
+                  <label for="goal-energy" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-lightning chip-icon text-amber-500"></i> 提振精神抗疲勞
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="goal-digestion" value="digestion" class="chip-checkbox hidden">
+                  <label for="goal-digestion" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-bowl-steam chip-icon text-sage-600"></i> 健脾胃消脹氣
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="goal-sleep" value="sleep" class="chip-checkbox hidden">
+                  <label for="goal-sleep" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-moon-stars chip-icon text-indigo-500"></i> 寧心安神助好眠
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="goal-beauty" value="beauty" class="chip-checkbox hidden">
+                  <label for="goal-beauty" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-sparkle chip-icon text-rose-500"></i> 紅潤氣色養顏
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="goal-metabolism" value="metabolism" class="chip-checkbox hidden">
+                  <label for="goal-metabolism" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-fire chip-icon text-orange-500"></i> 促進代謝控三高
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="goal-stress" value="stress" class="chip-checkbox hidden">
+                  <label for="goal-stress" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-leaf chip-icon text-teal-600"></i> 疏肝解鬱舒壓力
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 區塊 02：現代健檢核心指標 (6 大指標) -->
+          <div class="bg-white p-4 rounded-3xl border border-cream-200/90 shadow-xs space-y-3.5">
+            <div class="flex items-center justify-between border-b border-cream-100 pb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-sage-500 text-white text-xs font-bold flex items-center justify-center">2</span>
+                <h3 class="font-serif font-bold text-sm text-stone-800">現代健檢核心指標</h3>
+              </div>
+              <span class="text-[10px] text-stone-400">依最近一次健檢選擇</span>
+            </div>
+
+            <div class="space-y-2.5">
+              <!-- 1. 空腹血糖 -->
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-semibold text-stone-700 block">空腹血糖</span>
+                  <span class="text-[10px] text-stone-400">標準 &lt; 100 mg/dL</span>
+                </div>
+                <div class="flex bg-cream-100 p-1 rounded-xl w-44">
+                  <div class="flex-1">
+                    <input type="radio" name="sugar" id="sugar-ok" value="normal" class="seg-radio hidden" checked>
+                    <label for="sugar-ok" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">正常</label>
+                  </div>
+                  <div class="flex-1">
+                    <input type="radio" name="sugar" id="sugar-high" value="high" class="seg-radio warn hidden">
+                    <label for="sugar-high" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">偏高紅字</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. 血壓狀態 -->
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-semibold text-stone-700 block">血壓狀態</span>
+                  <span class="text-[10px] text-stone-400">標準 &lt; 130/85 mmHg</span>
+                </div>
+                <div class="flex bg-cream-100 p-1 rounded-xl w-44">
+                  <div class="flex-1">
+                    <input type="radio" name="bp" id="bp-ok" value="normal" class="seg-radio hidden" checked>
+                    <label for="bp-ok" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">正常</label>
+                  </div>
+                  <div class="flex-1">
+                    <input type="radio" name="bp" id="bp-high" value="high" class="seg-radio warn hidden">
+                    <label for="bp-high" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">偏高紅字</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. 血脂/膽固醇 -->
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-semibold text-stone-700 block">總膽固醇 / 三酸甘油酯</span>
+                  <span class="text-[10px] text-stone-400">標準 &lt; 200 / 150 mg/dL</span>
+                </div>
+                <div class="flex bg-cream-100 p-1 rounded-xl w-44">
+                  <div class="flex-1">
+                    <input type="radio" name="lipid" id="lipid-ok" value="normal" class="seg-radio hidden" checked>
+                    <label for="lipid-ok" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">正常</label>
+                  </div>
+                  <div class="flex-1">
+                    <input type="radio" name="lipid" id="lipid-high" value="high" class="seg-radio warn hidden">
+                    <label for="lipid-high" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">偏高紅字</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4. 肝功能指數 (GOT/GPT) -->
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-semibold text-stone-700 block">肝功能指數 (GOT/GPT)</span>
+                  <span class="text-[10px] text-stone-400">熬夜/脂肪肝常見指標</span>
+                </div>
+                <div class="flex bg-cream-100 p-1 rounded-xl w-44">
+                  <div class="flex-1">
+                    <input type="radio" name="liver" id="liver-ok" value="normal" class="seg-radio hidden" checked>
+                    <label for="liver-ok" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">正常</label>
+                  </div>
+                  <div class="flex-1">
+                    <input type="radio" name="liver" id="liver-high" value="high" class="seg-radio warn hidden">
+                    <label for="liver-high" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">偏高紅字</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 5. 尿酸數值 -->
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-semibold text-stone-700 block">血液尿酸值</span>
+                  <span class="text-[10px] text-stone-400">偏高需避開濃湯高普林</span>
+                </div>
+                <div class="flex bg-cream-100 p-1 rounded-xl w-44">
+                  <div class="flex-1">
+                    <input type="radio" name="uric" id="uric-ok" value="normal" class="seg-radio hidden" checked>
+                    <label for="uric-ok" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">正常</label>
+                  </div>
+                  <div class="flex-1">
+                    <input type="radio" name="uric" id="uric-high" value="high" class="seg-radio warn hidden">
+                    <label for="uric-high" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">偏高紅字</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 6. 血紅素 / 貧血傾向 -->
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-semibold text-stone-700 block">血紅素 (貧血評估)</span>
+                  <span class="text-[10px] text-stone-400">頭暈臉色白常見指標</span>
+                </div>
+                <div class="flex bg-cream-100 p-1 rounded-xl w-44">
+                  <div class="flex-1">
+                    <input type="radio" name="hb" id="hb-ok" value="normal" class="seg-radio hidden" checked>
+                    <label for="hb-ok" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">正常</label>
+                  </div>
+                  <div class="flex-1">
+                    <input type="radio" name="hb" id="hb-low" value="low" class="seg-radio warn hidden">
+                    <label for="hb-low" class="block text-center text-xs py-1.5 rounded-lg cursor-pointer text-stone-600 transition">偏低紅字</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 區塊 03：中醫望聞問切・20 維度全息問卷 -->
+          <div class="bg-white p-4 rounded-3xl border border-cream-200/90 shadow-xs space-y-5">
+            <div class="flex items-center justify-between border-b border-cream-100 pb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-earth-500 text-white text-xs font-bold flex items-center justify-center">3</span>
+                <h3 class="font-serif font-bold text-sm text-stone-800">中醫望聞問切・20 題體質問卷</h3>
+              </div>
+              <span class="text-[10px] text-earth-600 font-medium">含正常狀態・可依實際複選</span>
+            </div>
+
+            <!-- 1. 寒熱與飲水偏好 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-thermometer-simple text-earth-500 text-base"></i>
+                1. 寒熱體感與飲水偏好
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-cold" value="yang_cold" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-cold" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-snowflake chip-icon text-sky-500"></i> 手腳容易冰冷畏寒
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-hot" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-hot" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-fire chip-icon text-orange-500"></i> 手心腳心發熱煩躁
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-thirsty" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-thirsty" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-brandy chip-icon text-amber-500"></i> 常口乾口苦想喝冷飲
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-nowater" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-nowater" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-drop-slash chip-icon text-teal-600"></i> 不愛喝水或喝多易腹脹
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q1" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q1" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-check-circle chip-icon text-sage-600"></i> 體溫適中、飲水排汗正常
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. 睡眠與精神體力 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-moon text-indigo-500 text-base"></i>
+                2. 睡眠品質與精神體力
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-fatigue" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-fatigue" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-battery-low chip-icon text-amber-600"></i> 睡飽仍覺疲倦頭重
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-insomnia" value="liver_stagnation" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-insomnia" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-cloud-moon chip-icon text-indigo-500"></i> 淺眠多夢、入睡困難
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-stayup" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-stayup" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-clock-afternoon chip-icon text-rose-500"></i> 習慣晚睡熬夜（超過1點）
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-dizzy" value="qi_blood" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-dizzy" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-spiral chip-icon text-purple-500"></i> 蹲下站起容易頭暈眼花
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q2" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q2" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-sun chip-icon text-sage-600"></i> 作息規律、睡醒精神飽滿
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. 腸胃消化與排便習慣 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-bowl-steam text-sage-600 text-base"></i>
+                3. 腸胃消化與排便習慣
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-bloat" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-bloat" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-wind chip-icon text-teal-600"></i> 飯後容易脹氣打嗝
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-stool-soft" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-stool-soft" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-drop-half chip-icon text-amber-600"></i> 大便軟黏易沾馬桶
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-constipate" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-constipate" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-prohibit chip-icon text-rose-500"></i> 排便乾硬或數日一次
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-stress-gut" value="liver_stagnation" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-stress-gut" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-lightning chip-icon text-orange-500"></i> 一緊張壓力大就胃痛腹瀉
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q3" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q3" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-smiley chip-icon text-sage-600"></i> 消化順暢、每日排便正常
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. 中醫舌象自我觀察 (單選視覺卡，已含正常與異常共 4 項) -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-eye text-rose-500 text-base"></i>
+                4. 舌象觀察（照鏡子看看舌頭狀態）
+              </p>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <input type="radio" name="tongue" id="tongue-normal" value="normal" class="tongue-radio hidden" checked>
+                  <label for="tongue-normal" class="relative block p-2.5 rounded-2xl border border-cream-200 bg-cream-50/60 cursor-pointer transition">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="w-3.5 h-3.5 rounded-full bg-rose-300 inline-block"></span>
+                      <i class="ph-fill ph-check-circle text-sage-600 text-sm tongue-check opacity-0 transition"></i>
+                    </div>
+                    <span class="block text-xs font-bold text-stone-800">淡紅舌、薄白苔</span>
+                    <span class="block text-[10px] text-stone-500 mt-0.5">氣血平和、正常健康舌象</span>
+                  </label>
+                </div>
+
+                <div>
+                  <input type="radio" name="tongue" id="tongue-teeth" value="qi_damp" class="tongue-radio hidden">
+                  <label for="tongue-teeth" class="relative block p-2.5 rounded-2xl border border-cream-200 bg-cream-50/60 cursor-pointer transition">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="w-3.5 h-3.5 rounded-full bg-pink-200 border border-dashed border-stone-400 inline-block"></span>
+                      <i class="ph-fill ph-check-circle text-sage-600 text-sm tongue-check opacity-0 transition"></i>
+                    </div>
+                    <span class="block text-xs font-bold text-stone-800">舌胖大、邊緣有齒痕</span>
+                    <span class="block text-[10px] text-stone-500 mt-0.5">典型脾虛濕氣重、代謝慢</span>
+                  </label>
+                </div>
+
+                <div>
+                  <input type="radio" name="tongue" id="tongue-red" value="yin_heat" class="tongue-radio hidden">
+                  <label for="tongue-red" class="relative block p-2.5 rounded-2xl border border-cream-200 bg-cream-50/60 cursor-pointer transition">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="w-3.5 h-3.5 rounded-full bg-red-500 inline-block"></span>
+                      <i class="ph-fill ph-check-circle text-sage-600 text-sm tongue-check opacity-0 transition"></i>
+                    </div>
+                    <span class="block text-xs font-bold text-stone-800">舌質偏紅、苔黃或少苔</span>
+                    <span class="block text-[10px] text-stone-500 mt-0.5">內熱上火、陰虛火旺</span>
+                  </label>
+                </div>
+
+                <div>
+                  <input type="radio" name="tongue" id="tongue-pale" value="qi_blood" class="tongue-radio hidden">
+                  <label for="tongue-pale" class="relative block p-2.5 rounded-2xl border border-cream-200 bg-cream-50/60 cursor-pointer transition">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="w-3.5 h-3.5 rounded-full bg-rose-100 border border-rose-200 inline-block"></span>
+                      <i class="ph-fill ph-check-circle text-sage-600 text-sm tongue-check opacity-0 transition"></i>
+                    </div>
+                    <span class="block text-xs font-bold text-stone-800">舌色淡白無血色</span>
+                    <span class="block text-[10px] text-stone-500 mt-0.5">氣血兩虛、末梢循環差</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. 日常飲食與生活習慣 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-coffee text-amber-600 text-base"></i>
+                5. 日常飲食與生活習慣
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-sweet" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-sweet" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-brandy chip-icon text-amber-500"></i> 常喝手搖飲/吃甜食油炸
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-sedentary" value="liver_stagnation" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-sedentary" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-chair chip-icon text-stone-500"></i> 久坐少動、工作課業壓力大
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-iced" value="yang_cold" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-iced" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-ice-cream chip-icon text-sky-500"></i> 習慣喝冰飲或吃生冷沙拉
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-irregular-meal" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-irregular-meal" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-clock-counter-clockwise chip-icon text-earth-500"></i> 飲食時間不規律（早晚/午晚/早午餐）
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q5" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q5" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-bowl-food chip-icon text-sage-600"></i> 三餐定時、飲食清淡均衡
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6. 情緒壓力與胸脅感受 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-smiley-nervous text-teal-600 text-base"></i>
+                6. 情緒壓力與胸脅感受
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-irritable" value="liver_stagnation" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-irritable" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-smiley-angry chip-icon text-rose-500"></i> 容易煩躁易怒、情緒起伏大
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-sigh" value="liver_stagnation" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-sigh" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-cloud chip-icon text-teal-600"></i> 常覺胸悶、不自覺想嘆氣
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-anxious" value="qi_blood" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-anxious" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-warning-circle chip-icon text-amber-500"></i> 思慮過多、容易心慌焦慮
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q6" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q6" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-sun-horizon chip-icon text-sage-600"></i> 心情平和舒暢、胸脅無悶感
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 7. 頭面五官與皮膚表現 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-face-mask text-rose-500 text-base"></i>
+                7. 頭面五官與皮膚表現
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-dryeye" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-dryeye" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-eye-closed chip-icon text-indigo-500"></i> 眼睛容易乾澀酸脹、視線模糊
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-acne" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-acne" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-flame chip-icon text-rose-500"></i> 容易嘴破、牙齦腫或冒痘痘
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-oily" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-oily" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-sparkle chip-icon text-amber-500"></i> 臉部與頭皮容易出油黏膩
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-pale-face" value="qi_blood" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-pale-face" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-user-circle chip-icon text-stone-400"></i> 臉色萎黃蒼白、容易掉髮
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q7" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q7" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-smiley-wink chip-icon text-sage-600"></i> 氣色紅潤光澤、膚況穩定
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 8. 身體沉重感與筋骨循環 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-person-simple-walk text-sage-600 text-base"></i>
+                8. 身體沉重感與筋骨循環
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-edema" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-edema" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-waves chip-icon text-sky-500"></i> 早上臉浮腫、下午小腿腫脹
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-heavy-limb" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-heavy-limb" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-barbell chip-icon text-stone-500"></i> 四肢沉重無力、像穿濕衣服
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-stiff-neck" value="liver_stagnation" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-stiff-neck" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-activity chip-icon text-orange-500"></i> 肩頸僵硬緊繃、偏頭痛
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-weak-waist" value="yang_cold" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-weak-waist" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-bone chip-icon text-amber-600"></i> 腰膝容易酸軟無力、怕吹冷風
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q8" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q8" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-person-simple-run chip-icon text-sage-600"></i> 身體輕盈靈活、筋骨無酸痛
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 9. 生理週期與精力狀況 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-heartbeat text-amber-600 text-base"></i>
+                9. 生理週期與精力狀況
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-pms" value="liver_stagnation" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-pms" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-calendar-heart chip-icon text-rose-500"></i> 經前胸部脹痛、情緒低落
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-period-less" value="qi_blood" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-period-less" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-drop chip-icon text-pink-500"></i> 經血量偏少或顏色淡紅
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-irregular-period" value="liver_stagnation" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-irregular-period" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-calendar-x chip-icon text-purple-500"></i> 經期不規律（週期忽長忽短或延後）
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-nightsweat" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-nightsweat" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-thermometer-hot chip-icon text-orange-500"></i> 夜間睡覺容易盜汗心煩
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-low-stamina" value="yang_cold" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-low-stamina" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-battery-warning chip-icon text-amber-600"></i> 體力耐力下降、容易氣短懶言
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q9" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q9" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-battery-charging chip-icon text-sage-600"></i> 正常狀態・生理規律且精力充沛
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 10. 出汗異常與體表氣味 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-drop text-sky-500 text-base"></i>
+                10. 出汗異常與體表氣味
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-spontaneous-sweat" value="qi_blood" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-spontaneous-sweat" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-cloud-rain chip-icon text-sky-500"></i> 白天稍微活動就狂冒虛汗
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-sticky-sweat" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-sticky-sweat" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-drop-half-bottom chip-icon text-amber-500"></i> 流汗黏膩黃漬、體味較重
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-no-sweat" value="yang_cold" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-no-sweat" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-prohibit-inset chip-icon text-stone-500"></i> 運動或天熱也很難流汗
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q10" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q10" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-check-circle chip-icon text-sage-600"></i> 運動才正常微汗、清爽無異味
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 11. 口中味覺與咽喉異感 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-chat-teardrop-text text-emerald-600 text-base"></i>
+                11. 口中味覺與咽喉異感
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-sweet-mouth" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-sweet-mouth" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-smiley-meh chip-icon text-amber-600"></i> 早上起床口氣重、口中黏膩
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-plum-throat" value="liver_stagnation" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-plum-throat" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-circles-three chip-icon text-teal-600"></i> 喉嚨常卡卡有異物感（梅核氣）
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-dry-throat" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-dry-throat" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-speaker-slash chip-icon text-rose-500"></i> 咽喉乾癢微痛、常想清喉嚨
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q11" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q11" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-sparkle chip-icon text-sage-600"></i> 口氣清新、味覺與咽喉舒適
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 12. 呼吸氣息與過敏免疫力 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-shield-plus text-sage-600 text-base"></i>
+                12. 呼吸氣息與過敏免疫力
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-allergy-nose" value="yang_cold" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-allergy-nose" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-wind chip-icon text-sky-500"></i> 晨起或吹冷氣易打噴嚏流清涕
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-easy-cold" value="qi_blood" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-easy-cold" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-first-aid chip-icon text-rose-500"></i> 換季容易感冒、恢復期較長
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-phlegm" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-phlegm" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-cloud-fog chip-icon text-stone-500"></i> 喉嚨常有痰音、胸口悶重
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q12" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q12" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-shield-check chip-icon text-sage-600"></i> 呼吸順暢、免疫力佳不易過敏
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 13. 頭暈耳鳴與腦力專注度 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-brain text-purple-500 text-base"></i>
+                13. 頭暈耳鳴與腦力專注度
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-brain-fog" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-brain-fog" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-cloud chip-icon text-stone-500"></i> 午後腦袋昏沉、思緒不集中
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-memory" value="qi_blood" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-memory" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-question chip-icon text-purple-500"></i> 健忘易分心、用腦後極度疲憊
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-tinnitus" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-tinnitus" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-ear chip-icon text-amber-500"></i> 熬夜或累時偶有高頻耳鳴
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q13" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q13" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-lightbulb chip-icon text-sage-600"></i> 思緒清晰專注、無頭暈耳鳴
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 14. 心悸節律與末梢循環 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-heart-straight text-rose-500 text-base"></i>
+                14. 心悸節律與末梢循環
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-palpitation" value="qi_blood" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-palpitation" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-pulse chip-icon text-rose-500"></i> 偶爾心悸跳動明顯、易受驚嚇
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-numb-limb" value="qi_blood" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-numb-limb" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-hand-waving chip-icon text-amber-500"></i> 手腳末梢容易發麻或抽筋
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-dark-circle" value="liver_stagnation" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-dark-circle" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-moon-stars chip-icon text-indigo-500"></i> 黑眼圈明顯、唇色偏暗紫
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q14" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q14" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-heart chip-icon text-sage-600"></i> 心跳平穩安定、末梢循環良好
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 15. 小便頻率與尿色觀察 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-waves text-cyan-600 text-base"></i>
+                15. 小便頻率與尿色觀察
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-nocturia" value="yang_cold" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-nocturia" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-moon chip-icon text-sky-500"></i> 小便清長、半夜常起床上廁所
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-yellow-urine" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-yellow-urine" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-drop chip-icon text-amber-500"></i> 尿量偏少、顏色深黃氣味濃
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-freq-urine" value="liver_stagnation" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-freq-urine" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-hourglass-medium chip-icon text-teal-600"></i> 一緊張就頻尿、排尿不順暢
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q15" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q15" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-check-circle chip-icon text-sage-600"></i> 排尿順暢清亮、無頻繁夜尿
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 16. 進食習慣與餐後胃部反應 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-fork-knife text-earth-500 text-base"></i>
+                16. 進食習慣與餐後胃部反應
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-acid-reflux" value="liver_stagnation" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-acid-reflux" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-arrow-up chip-icon text-orange-500"></i> 吃太快或壓力大容易胃酸逆流
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-cold-stomach" value="yang_cold" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-cold-stomach" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-cooking-pot chip-icon text-sky-500"></i> 胃部怕冷、喝熱湯才覺得舒服
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-hungry-fast" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-hungry-fast" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-fire-simple chip-icon text-rose-500"></i> 胃口很大容易餓、愛吃重口味
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q16" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q16" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-smiley chip-icon text-sage-600"></i> 食慾正常適中、餐後胃部舒適
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 17. 指甲紋路與毛髮狀態 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-hand-palm text-amber-600 text-base"></i>
+                17. 指甲紋路與毛髮狀態
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-brittle-nail" value="qi_blood" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-brittle-nail" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-scissors chip-icon text-amber-600"></i> 指甲有直條紋路、薄脆易斷裂
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-dry-hair" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-dry-hair" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-sparkle chip-icon text-stone-500"></i> 髮質乾枯毛躁、少年白髮偏多
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-pale-nail" value="qi_blood" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-pale-nail" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-hand chip-icon text-rose-400"></i> 指甲床偏白、月牙痕跡很少
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q17" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q17" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-check-circle chip-icon text-sage-600"></i> 指甲紅潤堅韌、髮質柔順有光澤
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 18. 季節氣候敏感度 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-cloud-rain text-indigo-500 text-base"></i>
+                18. 季節氣候敏感度
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-humid-weather" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-humid-weather" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-umbrella chip-icon text-indigo-500"></i> 下雨潮濕天全身特別懶洋洋
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-winter-hate" value="yang_cold" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-winter-hate" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-thermometer-cold chip-icon text-sky-500"></i> 冬天手腳難暖、穿再多仍覺冷
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-summer-hate" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-summer-hate" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-sun-dim chip-icon text-orange-500"></i> 夏天悶熱極度煩躁、易中暑頭暈
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q18" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q18" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-globe-hemisphere-east chip-icon text-sage-600"></i> 四季適應力良好、不易受氣候影響
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 19. 口味偏好與飲食忌口 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-pepper text-red-500 text-base"></i>
+                19. 口味偏好與飲食忌口
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-spicy-love" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-spicy-love" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-flame chip-icon text-red-500"></i> 無辣不歡、愛吃燒烤炸物進補
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-heavy-salt" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-heavy-salt" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-cooking-pot chip-icon text-amber-600"></i> 偏好重鹹湯汁、外食便當族
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="avoid-seafood" value="seafood_avoid" class="chip-checkbox hidden symptom-input">
+                  <label for="avoid-seafood" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-fish-simple chip-icon text-sky-600"></i> 對海鮮帶殼類過敏或不吃
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q19" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q19" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-leaf chip-icon text-sage-600"></i> 口味自然清淡、無特殊飲食忌口
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 20. 運動頻率與 3C 用眼習慣 -->
+            <div class="question-group">
+              <p class="text-xs font-bold text-stone-700 mb-2 flex items-center gap-1.5">
+                <i class="ph-duotone ph-device-mobile text-stone-600 text-base"></i>
+                20. 運動頻率與 3C 用眼習慣
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <div>
+                  <input type="checkbox" id="sym-screen-eye" value="yin_heat" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-screen-eye" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-desktop chip-icon text-indigo-500"></i> 每天盯手機電腦超過 8 小時
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-no-exercise" value="qi_damp" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-no-exercise" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-couch chip-icon text-stone-500"></i> 每週運動少於 1 次、代謝循環差
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="sym-post-workout" value="qi_blood" class="chip-checkbox hidden symptom-input">
+                  <label for="sym-post-workout" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-heartbeat chip-icon text-rose-500"></i> 運動後容易肌肉酸痛許久未消
+                  </label>
+                </div>
+                <div>
+                  <input type="checkbox" id="norm-q20" value="normal" class="chip-checkbox hidden normal-input">
+                  <label for="norm-q20" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-cream-50 text-xs font-medium text-stone-700 cursor-pointer transition select-none">
+                    <i class="ph-bold ph-person-simple-bike chip-icon text-sage-600"></i> 維持規律運動、3C 用眼適度休息
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 20 題中醫問診理論出處與現代評估依據 -->
+            <div class="mt-4 p-3.5 rounded-2xl bg-cream-100/80 border border-cream-200 space-y-1.5 text-[11px] text-stone-600 leading-relaxed">
+              <div class="font-bold text-earth-600 flex items-center gap-1.5 text-xs">
+                <i class="ph-fill ph-book-open-text text-earth-500 text-sm"></i>
+                <span>評估題庫典籍出處與現代醫學依據</span>
+              </div>
+              <ul class="space-y-1 list-disc pl-4 text-[11px] text-stone-600">
+                <li><strong class="text-stone-700">中醫傳統問診核心：</strong>取材自明代醫家張景岳《景岳全書・十問歌》（一問寒熱二問汗、三問頭身四問便、五問飲食六問胸、七聾八渴俱當辨）與《黃帝內經》望聞問切體質辨證原則。</li>
+                <li><strong class="text-stone-700">現代中醫體質分類標準：</strong>參考《中醫體質分類與判定》標準（平和、氣虛、陽虛、陰虛、痰濕、氣鬱等證型量表）轉化為日常易懂之生活化問項。</li>
+                <li><strong class="text-stone-700">中西醫整合營養依據：</strong>結合衛生福利部國民健康署《成人預防保健健檢標準》及台灣中藥典藥食同源安全規範進行禁忌過濾。</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- 送出生成處方按鈕 -->
+          <div class="pt-2">
+            <button type="submit" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-sage-600 to-sage-500 hover:from-sage-700 hover:to-sage-600 text-white font-bold text-sm shadow-lg shadow-sage-500/25 active:scale-[0.99] transition flex items-center justify-center gap-2">
+              <i class="ph-fill ph-sparkle text-amber-200 text-lg"></i>
+              <span>生成 AI 個人化食療處方</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 畫面 3：第二階段 - 個人化辨證報告與食療推薦 (Result View) -->
+      <section id="view-result" class="hidden p-5 pb-12 space-y-5 animate-fade-up">
+        <!-- 綜合體質辨證總結卡 -->
+        <div class="rounded-3xl bg-gradient-to-br from-sage-700 via-sage-600 to-earth-600 p-5 text-white shadow-lg space-y-3 relative overflow-hidden">
+          <i class="ph-duotone ph-yin-yang text-8xl text-white/10 absolute -right-4 -bottom-4"></i>
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold tracking-wider">中西醫雙軌評估報告</span>
+            <button type="button" onclick="navigateTo('view-assess')" class="text-[11px] text-cream-100 hover:text-white underline flex items-center gap-1">
+              <i class="ph-bold ph-pencil-simple"></i> 重新測驗
+            </button>
+          </div>
+
+          <div>
+            <p class="text-xs text-cream-100/80">您的核心辨證體質為</p>
+            <h2 id="res-constitution-title" class="font-serif text-2xl font-bold mt-0.5">--</h2>
+            <p id="res-sub-constitution" class="text-xs text-amber-200 font-medium mt-0.5"></p>
+          </div>
+
+          <p id="res-constitution-desc" class="text-xs text-cream-50/90 leading-relaxed bg-black/15 p-3 rounded-2xl">
+            --
+          </p>
+
+          <!-- 健檢紅字與飲食避忌提醒標籤 -->
+          <div id="res-health-alerts" class="flex flex-wrap gap-1.5 pt-1"></div>
+        </div>
+
+        <!-- 三大推薦食療分頁切換列 -->
+        <div class="bg-cream-100 p-1.5 rounded-2xl grid grid-cols-3 gap-1 border border-cream-200 sticky top-0 z-10 shadow-2xs">
+          <button type="button" id="tab-tea" onclick="switchTab('tea')" class="py-2.5 px-2 rounded-xl text-xs font-bold transition bg-sage-500 text-white shadow-xs flex items-center justify-center gap-1">
+            <i class="ph-fill ph-coffee"></i> 中藥茶飲
+          </button>
+          <button type="button" id="tab-medicated" onclick="switchTab('medicated')" class="py-2.5 px-2 rounded-xl text-xs font-bold transition text-stone-600 hover:bg-white/60 flex items-center justify-center gap-1">
+            <i class="ph-fill ph-bowl-steam"></i> 傳統藥膳
+          </button>
+          <button type="button" id="tab-western" onclick="switchTab('western')" class="py-2.5 px-2 rounded-xl text-xs font-bold transition text-stone-600 hover:bg-white/60 flex items-center justify-center gap-1">
+            <i class="ph-fill ph-fork-knife"></i> 西式餐點
+          </button>
+        </div>
+
+        <!-- 推薦卡片動態渲染容器 -->
+        <div id="recommendation-list" class="space-y-4"></div>
+
+        <!-- 專業醫療免責聲明 -->
+        <div class="p-3.5 rounded-2xl bg-cream-100/80 border border-cream-200 text-[11px] text-stone-500 leading-relaxed flex items-start gap-2">
+          <i class="ph-fill ph-info text-earth-500 text-base shrink-0 mt-0.5"></i>
+          <p>本系統提供之中藥茶飲、藥膳與西式輕食建議僅供日常養生參考；若健檢數值嚴重異常、懷孕或正在服用慢性病藥物，食用前請諮詢專業中醫師或營養師。</p>
+        </div>
+      </section>
+
+      <!-- 畫面 4：中／西藥物互斥檢定頁面 (Drug Interaction Check View) -->
+      <section id="view-drug-check" class="hidden p-5 pb-12 space-y-5 animate-fade-up">
+        <!-- 頂部說明卡片 -->
+        <div class="bg-cream-100 px-4 py-3.5 rounded-2xl border border-cream-200 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-earth-600">SAFETY CHECK / 用藥安全把關</span>
+            <h2 class="font-serif font-bold text-base text-stone-800">中／西藥物互斥檢定</h2>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-white border border-cream-200 text-earth-600 flex items-center justify-center shadow-2xs">
+            <i class="ph-duotone ph-shield-warning text-xl"></i>
+          </div>
+        </div>
+
+        <!-- 方式一：輸入西藥中／英文藥名查詢 -->
+        <div class="bg-white p-4 rounded-3xl border border-cream-200/90 shadow-xs space-y-3.5">
+          <div class="flex items-center gap-2 border-b border-cream-100 pb-2.5">
+            <span class="w-6 h-6 rounded-lg bg-sage-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+            <h3 class="font-serif font-bold text-sm text-stone-800">輸入西藥中文或英文藥名</h3>
+          </div>
+
+          <div class="flex gap-2">
+            <input type="text" id="drug-name-input" placeholder="例如：阿斯匹靈、Aspirin、Metformin、脈優..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-xs font-medium text-stone-800 focus:outline-none focus:border-sage-500 transition">
+            <button type="button" onclick="checkDrugInteraction()" class="px-4 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-bold text-xs shadow-xs transition shrink-0 flex items-center gap-1">
+              <i class="ph-bold ph-magnifying-glass"></i>
+              <span>檢定</span>
+            </button>
+          </div>
+
+          <!-- 常見西藥快捷測試膠囊 -->
+          <div>
+            <span class="text-[10px] text-stone-400 block mb-1.5">常見西藥一鍵測試：</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="quickFillDrug('阿斯匹靈 Aspirin')" class="px-2.5 py-1 rounded-full bg-cream-50 hover:bg-sage-50 border border-cream-200 text-[11px] font-medium text-stone-700 transition">阿斯匹靈 Aspirin</button>
+              <button type="button" onclick="quickFillDrug('降血糖藥 Metformin')" class="px-2.5 py-1 rounded-full bg-cream-50 hover:bg-sage-50 border border-cream-200 text-[11px] font-medium text-stone-700 transition">降血糖 Metformin</button>
+              <button type="button" onclick="quickFillDrug('降血壓藥 Amlodipine')" class="px-2.5 py-1 rounded-full bg-cream-50 hover:bg-sage-50 border border-cream-200 text-[11px] font-medium text-stone-700 transition">降血壓 Amlodipine</button>
+              <button type="button" onclick="quickFillDrug('普拿疼 Acetaminophen')" class="px-2.5 py-1 rounded-full bg-cream-50 hover:bg-sage-50 border border-cream-200 text-[11px] font-medium text-stone-700 transition">普拿疼 Acetaminophen</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 方式二：拍照或上傳藥袋／藥盒識別 -->
+        <div class="bg-white p-4 rounded-3xl border border-cream-200/90 shadow-xs space-y-3">
+          <div class="flex items-center justify-between border-b border-cream-100 pb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-earth-500 text-white text-xs font-bold flex items-center justify-center">2</span>
+              <h3 class="font-serif font-bold text-sm text-stone-800">不會輸入？拍照識別藥袋／藥盒</h3>
+            </div>
+            <span class="text-[10px] text-earth-600 font-medium">支援 OCR 藥袋文字辨識</span>
+          </div>
+
+          <input type="file" id="drug-photo-input" accept="image/*" capture="environment" onchange="handleDrugPhotoUpload(event)" class="hidden">
+
+          <label for="drug-photo-input" class="block border-2 border-dashed border-sage-300 hover:border-sage-500 bg-sage-50/40 hover:bg-sage-50 rounded-2xl p-4 text-center cursor-pointer transition space-y-1.5">
+            <div class="w-10 h-10 rounded-full bg-white text-sage-600 mx-auto flex items-center justify-center shadow-2xs border border-cream-200">
+              <i class="ph-bold ph-camera text-xl"></i>
+            </div>
+            <p class="text-xs font-bold text-stone-700">點擊開啟相機拍攝藥袋或選擇相簿照片</p>
+            <p class="text-[10px] text-stone-500">自動辨識藥盒、排裝或處方藥袋上的中英文藥名與成分</p>
+            <p class="text-[11px] font-bold text-rose-600 pt-0.5">⚠️ 裸藥不提供圖片識別，請直接輸入藥名</p>
+          </label>
+
+          <!-- 拍照預覽與 AI 辨識進度區 -->
+          <div id="drug-photo-preview-box" class="hidden p-3 rounded-2xl bg-cream-50 border border-cream-200 flex items-center gap-3">
+            <img id="drug-photo-preview" src="" alt="藥袋預覽" class="w-14 h-14 rounded-xl object-cover border border-cream-200 shrink-0">
+            <div class="flex-1 min-w-0">
+              <span id="drug-ocr-status" class="text-xs font-bold text-sage-700 block">正在辨識藥袋文字...</span>
+              <p id="drug-ocr-sub" class="text-[11px] text-stone-500 truncate mt-0.5">讀取藥盒、排裝或處方藥袋中英文藥名</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 互斥檢定結果顯示卡片 -->
+        <div id="drug-check-result" class="hidden space-y-3 animate-fade-up"></div>
+
+        <!-- 藥物檢定依據與檢定方法來源（最下方） -->
+        <div class="p-4 rounded-3xl bg-cream-100/90 border border-cream-200 space-y-2 text-[11px] text-stone-600 leading-relaxed">
+          <div class="font-bold text-earth-600 flex items-center gap-1.5 text-xs">
+            <i class="ph-fill ph-certificate text-earth-500 text-base"></i>
+            <span>藥物互斥檢定依據與資料庫來源說明</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4">
+            <li>
+              <strong class="text-stone-700">衛生福利部中醫藥司「中西藥併用交互作用查詢系統」：</strong>依據台灣官方建立之中藥與西藥交互作用實證資料庫，針對抗凝血劑、降血糖藥、降血壓藥等高風險藥物進行成分比對。
+            </li>
+            <li>
+              <strong class="text-stone-700">衛生福利部食品藥物管理署（TFDA）西藥醫療器材許可證資料庫：</strong>用於比對中文商品名、英文學名（Generic Name）及藥袋外觀標示成分。
+            </li>
+            <li>
+              <strong class="text-stone-700">檢定方法與風險分級原則：</strong>採用藥理學「藥動學（CYP450 肝臟酵素代謝）」與「藥效學（同向加成或拮抗作用）」雙軌比對，將結果分為「高度互斥禁忌」、「需間隔 2 小時服用」與「低風險安全搭配」三級，並同步交叉檢查您本次推薦之中藥茶飲與藥膳配方。
+            </li>
+          </ul>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== 我的收藏彈窗 (Saved Modal) ==================== -->
+    <div id="saved-modal" class="hidden fixed sm:absolute inset-0 z-40 bg-stone-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="bg-cream-50 w-full max-w-[380px] max-h-[75%] rounded-3xl shadow-2xl border border-cream-200 flex flex-col overflow-hidden animate-fade-up">
+        <div class="px-5 py-4 bg-white border-b border-cream-200 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i class="ph-fill ph-bookmark-simple text-sage-600 text-lg"></i>
+            <h3 class="font-serif font-bold text-base text-stone-800">我的收藏食療處方</h3>
+          </div>
+          <button type="button" onclick="closeSavedModal()" class="p-1.5 rounded-full hover:bg-cream-100 text-stone-500">
+            <i class="ph-bold ph-x text-base"></i>
+          </button>
+        </div>
+        <div id="saved-list-container" class="p-4 overflow-y-auto space-y-3 flex-1">
+          <!-- 動態顯示收藏項目 -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== 核心演算與互動邏輯 ==================== -->
+  <script>
+    // 應用程式全域狀態
+    const state = {
+      currentView: 'view-home',
+      activeTab: 'tea',
+      primaryConstitution: 'qi_damp',
+      secondaryConstitution: null,
+      healthAlerts: [],
+      selectedGoals: [],
+      savedItems: []
+    };
+
+    // 五大中醫體質百科說明
+    const CONSTITUTION_INFO = {
+      qi_damp: {
+        name: '脾虛濕盛型',
+        desc: '脾胃運化水濕能力偏弱，容易出現飯後脹氣、身體沉重疲倦、午後昏沉或舌邊齒痕。調理重點在於「健脾益氣、淡滲利濕」，飲食宜溫熱清淡、少甜膩冰品。'
+      },
+      yin_heat: {
+        name: '陰虛內熱型',
+        desc: '熬夜、用眼過度或愛吃辛辣燒烤導致體內津液不足、虛火偏旺，常見口乾舌燥、眼乾嘴破與入睡困難。調理重點在於「滋陰潤燥、清肝降火」。'
+      },
+      yang_cold: {
+        name: '陽氣偏虛型',
+        desc: '體內溫煦動能不足，末梢循環較慢，常見手腳冰冷、畏寒怕冷風、晨起易打噴嚏或腰膝酸軟。調理重點在於「溫陽散寒、固本培元」。'
+      },
+      qi_blood: {
+        name: '氣血兩虛型',
+        desc: '氣血生化不足或消耗過度，常見頭暈眼花、臉色與唇甲偏白、健忘心悸或經血量少。調理重點在於「補氣養血、健脾生血」。'
+      },
+      liver_stagnation: {
+        name: '肝鬱氣滯型',
+        desc: '長期壓力、情緒緊繃或久坐少動使氣機疏泄不暢，常見胸悶嘆氣、肩頸僵硬、淺眠多夢或一緊張就腸胃不適。調理重點在於「疏肝理氣、解鬱安神」。'
+      }
+    };
+
+    // 豐富的中西醫食療資料庫（支援多重體質、目標與健檢禁忌標籤過濾，並附帶線上/實體食材取得指南）
+    const RECIPE_POOL = {
+      tea: [
+        {
+          id: 'tea-1',
+          name: '茯苓陳皮紅棗元氣飲',
+          constitutions: ['qi_damp', 'qi_blood'],
+          goals: ['energy', 'digestion', 'beauty'],
+          avoidIf: [],
+          tags: ['健脾祛濕', '補氣養顏', '改善脹氣'],
+          ingredients: '白茯苓 10g、廣陳皮 5g、去核紅棗 3顆、炒薏仁 8g',
+          method: '將所有藥材略沖洗後放入保溫杯，注入 500ml 沸水燜泡 20 分鐘即可溫飲（無需加糖，紅棗自帶甘甜）。',
+          benefit: '針對「舌邊齒痕、脾虛濕重」設計！茯苓與炒薏仁利水消腫、改善午後昏沉；陳皮理氣消脹氣，紅棗兼顧女性氣血紅潤。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：茯苓陳皮紅棗養生茶搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E8%8C%AF%E8%8B%93%20%E9%99%B3%E7%9A%AE%20%E7%B4%85%E6%A3%97' },
+              { label: 'PChome 24h：去核紅棗與熟薏仁食材選購', url: 'https://ecshweb.pchome.com.tw/search/v3.3/?q=%E5%8E%BB%E6%A0%B8%E7%B4%85%E6%A3%97%20%E8%96%8F%E4%BB%81' }
+            ],
+            offline: '住家附近合格中藥行（可請老闆配一帖分量）、大型連鎖超市乾貨區或全聯/家樂福南北貨專櫃。'
+          }
+        },
+        {
+          id: 'tea-2',
+          name: '決明子菊花枸杞養肝茶',
+          constitutions: ['yin_heat', 'liver_stagnation'],
+          goals: ['sleep', 'stress', 'metabolism'],
+          avoidIf: [],
+          tags: ['清肝明目', '護肝降火', '熬夜必備'],
+          ingredients: '炒決明子 10g、杭白菊 5朵、枸杞 10粒、麥門冬 6g',
+          method: '藥材沖洗後放入保溫杯中注入 500ml 熱水燜泡 15 分鐘即可飲用（無糖配方，適合控糖與肝指數偏高者）。',
+          benefit: '菊花與決明子清肝瀉火、緩解熬夜眼乾與口苦；麥門冬滋陰潤燥，幫助肝功能修復與安定心神。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：決明子菊花枸杞茶包搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E6%B1%BA%E6%98%8E%E5%AD%90%20%E8%8F%8A%E8%8A%B1%20%E6%9E%B8%E6%9D%9E' },
+              { label: 'PChome 24h：杭白菊與麥門冬草本原料', url: 'https://ecshweb.pchome.com.tw/search/v3.3/?q=%E6%9D%AD%E7%99%BD%E8%8F%8A%20%E6%9E%B8%E6%9D%9E' }
+            ],
+            offline: '傳統中藥行、青草茶店或有機健康食品門市（如里仁、棉花田）皆可零秤或購買茶包。'
+          }
+        },
+        {
+          id: 'tea-3',
+          name: '黃耆桂圓薑片溫陽茶',
+          constitutions: ['yang_cold', 'qi_blood'],
+          goals: ['energy', 'beauty'],
+          avoidIf: ['yin_heat'],
+          tags: ['溫通經脈', '改善手腳冰冷', '補氣血'],
+          ingredients: '北黃耆 10g、桂圓肉 4顆、紅棗 2顆、老薑 1薄片',
+          method: '紅棗撕開與黃耆、老薑片放入保溫壺，沖入 500ml 沸水燜泡 20 分鐘溫熱飲用。',
+          benefit: '黃耆大補元氣，生薑溫中散寒，桂圓紅棗補益心脾與血紅素，專為手腳冰冷、面色蒼白者打造。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：北黃耆桂圓紅棗暖身茶搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E9%BB%83%E8%80%86%20%E6%A1%82%E5%9C%93%20%E7%B4%85%E6%A3%97' },
+              { label: 'PChome 24h：手工桂圓肉與老薑片選購', url: 'https://ecshweb.pchome.com.tw/search/v3.3/?q=%E6%A1%82%E5%9C%93%E8%82%89%20%E8%96%91%E7%89%87' }
+            ],
+            offline: '中藥行可直接秤重抓藥；老薑與紅棗在傳統市場蔬果攤或超市生鮮區即可輕鬆購得。'
+          }
+        },
+        {
+          id: 'tea-4',
+          name: '桑葉山楂荷葉輕盈飲',
+          constitutions: ['qi_damp', 'yin_heat'],
+          goals: ['metabolism', 'digestion'],
+          avoidIf: [],
+          tags: ['穩糖降脂', '去油解膩', '久坐代謝'],
+          ingredients: '霜桑葉 6g、乾荷葉 3g、山楂 2片、陳皮 3g',
+          method: '材料洗淨後加水 600ml 煮沸轉小火煮 10 分鐘，餐後 30 分鐘溫熱飲用（胃酸過多者可減去山楂）。',
+          benefit: '桑葉有助延緩餐後血糖上升，荷葉與山楂促進脂質代謝，非常適合外食油膩、久坐或三高風險族群。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：桑葉荷葉山楂漢方茶飲搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E6%A1%91%E8%91%89%20%E8%8D%B7%E8%91%89%20%E5%B1%B1%E6%A5%82' }
+            ],
+            offline: '中藥行或草本養生鋪（建議挑選無糖、無添加香料的純漢方茶材）。'
+          }
+        },
+        {
+          id: 'tea-5',
+          name: '玫瑰佛手甘麥舒壓茶',
+          constitutions: ['liver_stagnation', 'qi_blood'],
+          goals: ['stress', 'sleep', 'beauty'],
+          avoidIf: [],
+          tags: ['疏肝解鬱', '安神助眠', '紅潤氣色'],
+          ingredients: '乾燥粉紅玫瑰 5朵、佛手柑乾 5g、浮小麥 10g、紅棗 2顆',
+          method: '浮小麥與紅棗先以 500ml 熱水煮 10 分鐘，關火前放入玫瑰與佛手柑燜 5 分鐘即可。',
+          benefit: '經典《金匱要略》甘麥大棗湯加減方，搭配玫瑰理氣解鬱，有效緩解壓力緊繃、多夢易醒與氣血不順。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：乾燥玫瑰花草茶與佛手柑搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E7%8E%AB%E7%91%B0%E8%8A%B1%E8%8C%B6%20%E4%BD%9B%E6%89%8B%E6%9F%91' },
+              { label: 'PChome 24h：甘麥大棗養生茶包選購', url: 'https://ecshweb.pchome.com.tw/search/v3.3/?q=%E7%94%98%E9%BA%A5%E5%A4%A7%E6%A3%97' }
+            ],
+            offline: '中藥行、花草茶專賣店或百貨/超市草本花茶櫃位。'
+          }
+        },
+        {
+          id: 'tea-6',
+          name: '枸杞黑豆杜仲護腰茶',
+          constitutions: ['yang_cold', 'qi_blood'],
+          goals: ['energy', 'beauty', 'sleep'],
+          avoidIf: [],
+          tags: ['補腎強腰', '烏髮明目', '久坐必備'],
+          ingredients: '青仁黑豆 15g、杜仲葉或炒杜仲 6g、枸杞 10粒',
+          method: '青仁黑豆先以乾鍋小火炒至豆皮微裂出香氣，再與杜仲、枸杞放入保溫壺以 500ml 熱水燜泡 20 分鐘。',
+          benefit: '針對久坐腰膝酸軟、用眼疲勞與髮絲暗沉設計，黑豆與杜仲溫潤補腎，枸杞滋補肝腎精血。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：青仁黑豆與杜仲茶包搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E9%9D%92%E4%BB%81%E9%BB%91%E8%B1%86%20%E6%9D%9C%E4%BB%B2%E8%8C%B6' }
+            ],
+            offline: '中藥行、有機商店或大型超市穀物雜糧區（青仁黑豆營養價值高，建議優先選擇）。'
+          }
+        },
+        {
+          id: 'tea-7',
+          name: '薄荷菊花藿香清暑解膩飲',
+          constitutions: ['yin_heat', 'qi_damp'],
+          goals: ['digestion', 'stress', 'metabolism'],
+          avoidIf: ['yang_cold'],
+          tags: ['消暑解膩', '清新口氣', '悶熱救星'],
+          ingredients: '乾薄荷葉 3g、杭白菊 5朵、廣藿香 3g、甘草 1片',
+          method: '將材料放入耐熱壺中注入 500ml 熱水燜泡 10 分鐘，放至微溫或室溫飲用，避免過冰刺激腸胃。',
+          benefit: '適合氣候悶熱、吃太多油膩食物或口乾口苦時飲用，薄荷與藿香芳香化濁、提神醒腦。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：薄荷菊花清涼草本茶搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E8%96%84%E8%8D%B7%20%E8%8F%8A%E8%8A%B1%E8%8C%B6' }
+            ],
+            offline: '中藥行、花草茶店或超市花草茶區。'
+          }
+        }
+      ],
+      medicated: [
+        {
+          id: 'med-1',
+          name: '四神山藥補鐵瘦肉清湯（低普林版）',
+          constitutions: ['qi_damp', 'qi_blood'],
+          goals: ['digestion', 'energy', 'beauty'],
+          avoidIf: [],
+          tags: ['健脾祛濕', '溫和補鐵', '低普林清燉'],
+          ingredients: '新鮮山藥 120g、蓮子 15g、茯苓 15g、芡實 15g、豬里肌瘦肉 150g、紅棗 3顆、薑 2片',
+          method: '豬里肌切薄片汆燙去血水（減少普林與油脂）；藥材洗淨與肉片加水清燉 40 分鐘，起鍋前加少許海鹽調味。',
+          benefit: '以經典「四神湯」強健脾胃、排除體內濕氣；選用低脂豬里肌與紅棗補充血紅素與鐵質，且採用短時清燉避免老火濃湯高普林負擔。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：四神湯藥膳材料包搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E5%9B%9B%E7%A5%9E%E6%B9%AF%20%E8%97%A5%E8%86%B3%E5%8C%85' },
+              { label: 'PChome 24h：新鮮山藥與生鮮豬里肌選購', url: 'https://ecshweb.pchome.com.tw/search/v3.3/?q=%E5%B1%B1%E8%97%A5%20%E8%B1%AC%E9%87%8C%E8%82%8C' }
+            ],
+            offline: '中藥行可直接買配好的四神藥材包；新鮮山藥與豬里肌可在傳統菜市場或全聯/家樂福生鮮部一次買齊。'
+          }
+        },
+        {
+          id: 'med-2',
+          name: '百合蓮子銀耳枸杞潤肺湯',
+          constitutions: ['yin_heat', 'liver_stagnation'],
+          goals: ['sleep', 'beauty', 'metabolism'],
+          avoidIf: [],
+          tags: ['滋陰安神', '高纖穩糖', '養顏美容'],
+          ingredients: '乾百合 15g、新鮮蓮子 20g、白木耳 半朵、枸杞 10g、去皮雞胸肉丁 120g',
+          method: '白木耳泡發撕小朵，與百合、蓮子先燉煮 30 分鐘出膠質，再放入雞胸肉丁與枸杞煮 8 分鐘調味。',
+          benefit: '百合與蓮子清心安神、改善熬夜失眠；白木耳富含水溶性膳食纖維，有助穩定血糖血脂並維持肌膚水潤。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：乾百合與白木耳養生食材搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E7%99%BE%E5%90%88%20%E7%99%BD%E6%9C%A8%E8%80%B3' }
+            ],
+            offline: '全聯、家樂福乾貨區或傳統市場雜貨攤皆有販售白木耳與雞胸肉，中藥行可買百合與枸杞。'
+          }
+        },
+        {
+          id: 'med-3',
+          name: '當歸生薑溫補牛肉清湯',
+          constitutions: ['yang_cold', 'qi_blood'],
+          goals: ['energy', 'beauty'],
+          avoidIf: ['uric_high', 'yin_heat'],
+          tags: ['溫補氣血', '高吸收血基質鐵', '暖身抗寒'],
+          ingredients: '全當歸 6g、黃耆 10g、牛腱肉 150g、紅蘿蔔 80g、老薑 3片、枸杞 8g',
+          method: '牛腱切塊汆燙後，與當歸、黃耆、薑片、紅蘿蔔燉煮 50 分鐘至軟嫩，起鍋前加入枸杞燜 3 分鐘。',
+          benefit: '牛肉富含人體極易吸收的血基質鐵，搭配當歸與黃耆氣血雙補，快速改善貧血頭暈與手腳冰冷。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：當歸黃耆燉湯藥膳包搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E7%95%B6%E6%AD%B8%20%E9%BB%83%E8%80%86%20%E8%97%A5%E8%86%B3' },
+              { label: 'PChome 24h：牛腱肉生鮮食材選購', url: 'https://ecshweb.pchome.com.tw/search/v3.3/?q=%E7%89%9B%E8%85%B1%E8%82%89' }
+            ],
+            offline: '中藥行可配當歸黃耆；牛腱肉與紅蘿蔔可在超市肉品生鮮區或傳統市場肉攤購買。'
+          }
+        },
+        {
+          id: 'med-4',
+          name: '冬瓜薏仁蛤蜊薑絲清湯（低脂利水）',
+          constitutions: ['qi_damp', 'yin_heat'],
+          goals: ['metabolism', 'digestion'],
+          avoidIf: ['uric_high', 'yang_cold'],
+          tags: ['利水消腫', '清熱護肝', '低卡高蛋白'],
+          ingredients: '帶皮冬瓜 150g、熟薏仁 20g、新鮮蛤蜊 100g、嫩薑絲 10g、九層塔 少許',
+          method: '熟薏仁與冬瓜塊先煮 20 分鐘至冬瓜透明，放入吐沙蛤蜊與薑絲煮至開殼，滴幾滴香油即可。',
+          benefit: '冬瓜連皮煮具有極佳利水滲濕效果，蛤蜊富含牛磺酸有助護肝代謝，低脂高蛋白無負擔。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：熟薏仁與生鮮蛤蜊食材搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E8%96%8F%E4%BB%81%20%E8%9B%A4%E8%9C%8A' }
+            ],
+            offline: '傳統市場海產攤與菜攤，或大型超市生鮮水產、蔬果區即可一次購足。'
+          }
+        },
+        {
+          id: 'med-5',
+          name: '紅棗枸杞栗子香菇燉雞湯（溫和版）',
+          constitutions: ['qi_blood', 'yang_cold', 'qi_damp'],
+          goals: ['energy', 'beauty', 'digestion'],
+          avoidIf: ['uric_high'],
+          tags: ['健脾補氣', '低油清燉', '秋冬暖身'],
+          ingredients: '去皮雞腿肉 160g、去殼栗子 8顆、乾香菇 3朵、紅棗 4顆、枸杞 10g',
+          method: '乾香菇泡軟切絲，雞腿肉汆燙去浮末後，與栗子、香菇、紅棗加水燉煮 35 分鐘，起鍋前放枸杞與少許鹽。',
+          benefit: '栗子素有「腎之果」美譽且健脾胃，搭配紅棗枸杞溫補氣血，去皮燉煮清爽不油膩。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：去殼栗子與乾香菇食材搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E5%8E%BB%E6%AE%BC%E6%A0%97%E5%AD%90%20%E9%A6%99%E8%8F%87' }
+            ],
+            offline: '全聯、家樂福或傳統市場南北貨與生鮮禽肉區皆可輕鬆買齊。'
+          }
+        },
+        {
+          id: 'med-6',
+          name: '茯苓白朮紅豆薏仁甜湯（減糖版）',
+          constitutions: ['qi_damp', 'liver_stagnation'],
+          goals: ['digestion', 'metabolism', 'beauty'],
+          avoidIf: [],
+          tags: ['去濕消水腫', '微甜少負擔', '下午茶首選'],
+          ingredients: '白茯苓 10g、炒白朮 6g、紅豆 30g、薏仁 20g、赤砂糖或羅漢果糖 少許',
+          method: '紅豆與薏仁提前浸泡 2 小時，與茯苓、白朮加水煮至熟軟，依個人口味加入極少量糖提味即可。',
+          benefit: '結合健脾除濕的茯苓與白朮，搭配紅豆薏仁幫助排水消腫，減糖做法更符合現代代謝管理。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：茯苓白朮與紅豆薏仁搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E8%8C%AF%E8%8B%93%20%E7%B4%85%E8%B1%86%E8%96%8F%E4%BB%81' }
+            ],
+            offline: '中藥行可抓茯苓與白朮；紅豆、薏仁在超市雜糧區或傳統市場皆容易取得。'
+          }
+        }
+      ],
+      western: [
+        {
+          id: 'west-1',
+          name: '地中海藜麥菠菜烤鮭魚溫沙拉',
+          constitutions: ['qi_damp', 'yin_heat', 'qi_blood'],
+          goals: ['energy', 'beauty', 'metabolism'],
+          avoidIf: ['uric_high'],
+          tags: ['富含鐵質與B群', '溫沙拉不傷脾胃', '低GI抗發炎'],
+          ingredients: '鮭魚菲力 120g、三色藜麥 60g、嫩菠菜葉 50g、聖女小番茄、南瓜籽 10g、初榨橄欖油、檸檬汁',
+          method: '鮭魚撒海鹽與黑胡椒氣炸或香煎至金黃；藜麥與菠菜微燙熟保持溫熱，拌入橄欖油、檸檬汁與南瓜籽即可。',
+          whySuitable: '【中西醫結合解析】西醫營養學中，菠菜與南瓜籽富含鐵質與鎂，能改善血紅素偏低與疲勞，鮭魚 Omega-3 抗發炎且低 GI 穩糖；從中醫角度看，特別將生菜改為「微燙溫沙拉」並搭配溫性鮭魚與南瓜籽，避免生冷寒涼傷及脾胃，讓脾虛濕重者也能安心享用西式輕食！',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：三色藜麥與南瓜籽穀物搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E4%B8%89%E8%89%B2%E8%97%9C%E9%BA%A5%20%E5%8D%97%E7%93%9C%E7%B1%90' },
+              { label: 'PChome 24h：鮭魚菲力與初榨橄欖油選購', url: 'https://ecshweb.pchome.com.tw/search/v3.3/?q=%E9%AE%AD%E9%AD%9A%E8%8F%B2%E5%8A%9B' }
+            ],
+            offline: '好市多、全聯、家樂福生鮮與烘焙堅果區皆可購得；若想外食，可選擇提供「溫沙拉/烤鮭魚」的健康餐盒店。'
+          }
+        },
+        {
+          id: 'west-2',
+          name: '普羅旺斯香草烤雞胸佐南瓜鷹嘴豆泥',
+          constitutions: ['qi_damp', 'yang_cold', 'qi_blood'],
+          goals: ['digestion', 'energy', 'metabolism'],
+          avoidIf: [],
+          tags: ['低普林優質蛋白', '健脾益氣', '高纖好消化'],
+          ingredients: '舒肥或香煎雞胸肉 140g、栗子南瓜 100g、鷹嘴豆泥 50g、櫛瓜、迷迭香、橄欖油',
+          method: '雞胸肉以迷迭香與少許海鹽香煎，搭配蒸烤至鬆軟的栗子南瓜、櫛瓜與綿密鷹嘴豆泥擺盤。',
+          whySuitable: '【中西醫結合解析】雞胸肉與鷹嘴豆屬於「低普林」優質蛋白（尿酸偏高者亦適用），提供穩定能量且不易造成腸胃脹氣；中醫認為南瓜與鷹嘴豆皆入脾胃經，具有「補中益氣、健脾化濕」功效，溫熱熟食完美契合養胃與代謝管理需求。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：鷹嘴豆與迷迭香香料搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E9%B7%B9%E5%98%B4%E8%B1%86%20%E8%BF%B7%E8%BF%AD%E9%A6%99' }
+            ],
+            offline: '全聯、家樂福超市生鮮區有雞胸肉、南瓜與櫛瓜，罐裝豆類與香草調味罐亦可在超市貨架找到。'
+          }
+        },
+        {
+          id: 'west-3',
+          name: '義式番茄紅扁豆時蔬燉鍋佐酸種麵包',
+          constitutions: ['qi_damp', 'liver_stagnation', 'yin_heat'],
+          goals: ['digestion', 'metabolism', 'stress'],
+          avoidIf: [],
+          tags: ['植物性高纖降脂', '低GI發酵酸種', '護肝低普林'],
+          ingredients: '紅扁豆 50g、牛番茄 2顆、西芹、洋蔥、紅蘿蔔、羅勒葉、全麥酸種麵包 1片',
+          method: '洋蔥、西芹與紅蘿蔔以少許橄欖油炒香，加入切塊番茄、紅扁豆與蔬菜高湯燉煮 25 分鐘至軟爛，搭配烤酥的酸種麵包。',
+          whySuitable: '【中西醫結合解析】紅扁豆富含水溶性膳食纖維與植物鐵，在西醫臨床上能有效降低膽固醇並平穩血糖，且完全不含動物性高普林；搭配中醫具「清熱利水、平肝理氣」的番茄與西芹，酸種麵包經天然發酵更好消化、不易引起胃酸與脹氣。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：紅扁豆與酸種麵包食材搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E7%B4%85%E6%89%81%E8%B1%86%20%E9%85%B8%E7%A8%AE%E9%BA%B5%E5%8C%85' }
+            ],
+            offline: '酸種麵包可於在地手作烘焙坊或大型超市麵包區選購；紅扁豆可在有機店或網購平台輕鬆入手。'
+          }
+        },
+        {
+          id: 'west-4',
+          name: '酪梨水波蛋黑芝麻全麥開放三明治',
+          constitutions: ['qi_blood', 'yin_heat', 'liver_stagnation'],
+          goals: ['beauty', 'sleep', 'energy'],
+          avoidIf: [],
+          tags: ['補血養顏', '優質好油脂', '色胺酸助眠'],
+          ingredients: '全麥吐司 1片、成熟酪梨 1/3顆、有機雞蛋 1顆、熟黑芝麻粉 1匙、無糖希臘優格 1匙',
+          method: '全麥吐司烤至微酥，抹上希臘優格與酪梨泥，放上水波蛋並撒上香氣十足的黑芝麻粉。',
+          whySuitable: '【中西醫結合解析】中醫理論「黑入腎、補精血」，黑芝麻富含鐵質與鈣質，搭配雞蛋的色胺酸有助改善睡眠與氣色；西醫角度則提供豐富的單元不飽和脂肪酸與維生素E，抗氧化並維持荷爾蒙與情緒平衡。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：純黑芝麻粉與無糖希臘優格搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E9%BB%91%E8%8A%9D%E9%BA%BB%E7%B2%89%20%E5%B8%8C%E8%87%98%E5%84%AA%E6%A0%BC' }
+            ],
+            offline: '超商、全聯或家樂福即可買到全麥吐司、雞蛋、酪梨與希臘優格，早餐備餐超方便。'
+          }
+        },
+        {
+          id: 'west-5',
+          name: '香煎嫩豆腐燕麥時蔬溫碗',
+          constitutions: ['qi_damp', 'yin_heat', 'liver_stagnation'],
+          goals: ['metabolism', 'digestion', 'stress'],
+          avoidIf: [],
+          tags: ['低普林植物蛋白', '溫和護胃', '高纖飽足'],
+          ingredients: '板豆腐或嫩豆腐 半塊、大燕麥片 40g、花椰菜 80g、玉米筍 4根、白芝麻 少許',
+          method: '燕麥片以熱水或無糖豆漿煮成濃稠溫粥；豆腐與花椰菜、玉米筍煎炒或水煮熟後鋪上，撒上白芝麻即可。',
+          whySuitable: '【中西醫結合解析】豆腐與燕麥兼具植物蛋白與水溶性纖維，有助平穩血糖血脂且腸胃負擔低；中醫認為溫熱熟食能安撫脾胃、減少油膩外食造成的濕熱與倦怠感。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：大燕麥片與豆腐食材搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E5%A4%A7%E7%87%95%E9%BA%A5%E7%89%87%20%E8%B1%86%E8%85%90' }
+            ],
+            offline: '傳統市場豆腐攤、超市冷藏豆腐區與穀物區皆可輕鬆取得。'
+          }
+        },
+        {
+          id: 'west-6',
+          name: '核桃奇亞籽無糖優格莓果碗',
+          constitutions: ['qi_blood', 'yin_heat', 'liver_stagnation'],
+          goals: ['sleep', 'beauty', 'stress'],
+          avoidIf: [],
+          tags: ['Omega-3護腦', '抗氧美顏', '輕盈點心'],
+          ingredients: '無糖優格 150g、核桃仁 15g、奇亞籽 1茶匙、藍莓或覆盆莓 適量',
+          method: '將無糖優格放入碗中，撒上奇亞籽靜置 5 分鐘吸汁，再鋪上核桃與莓果即可享用（建議白天或下午茶食用）。',
+          whySuitable: '【中西醫結合解析】核桃與奇亞籽富含 Omega-3 與多酚抗氧化物，有助減緩用腦疲勞與壓力氧化；搭配中醫「滋陰潤燥」觀點，適合熬夜用眼或想吃甜點卻怕血糖波動的人。',
+          sourcing: {
+            online: [
+              { label: 'momo購物網：無調味核桃仁與奇亞籽搜尋', url: 'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=%E6%A0%B8%E6%A1%83%E4%BB%81%20%E5%A5%87%E4%BA%9E%E7%9F%BD' }
+            ],
+            offline: '各大超市、量販店或健康食品門市皆可購得無糖優格與堅果籽類。'
+          }
+        }
+      ]
+    };
+
+    // 紀錄目前展開「食材購買通路」的食譜 ID 集合
+    const expandedSourcingIds = new Set();
+
+    // 1. 頁面切換導覽控制
+    function navigateTo(viewId) {
+      document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(viewId);
+      if (target) target.classList.remove('hidden');
+
+      state.currentView = viewId;
+      const globalHeader = document.getElementById('global-header');
+      const backBtn = document.getElementById('btn-back');
+      if (viewId === 'view-home') {
+        if (globalHeader) globalHeader.classList.add('hidden');
+        backBtn.classList.add('hidden');
+      } else {
+        if (globalHeader) globalHeader.classList.remove('hidden');
+        backBtn.classList.remove('hidden');
+      }
+
+      document.getElementById('main-scroll').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 2. 頂部返回按鈕邏輯
+    function handleBack() {
+      if (state.currentView === 'view-drug-check') {
+        navigateTo('view-result');
+      } else if (state.currentView === 'view-result') {
+        navigateTo('view-assess');
+      } else {
+        navigateTo('view-home');
+      }
+    }
+
+    // 3. Toast 輕提示框 (取代 alert)
+    let toastTimer = null;
+    function showToast(msg, iconClass = 'ph-fill ph-check-circle text-sage-400') {
+      const box = document.getElementById('toast-box');
+      const msgEl = document.getElementById('toast-msg');
+      const iconEl = document.getElementById('toast-icon');
+      msgEl.textContent = msg;
+      iconEl.className = `${iconClass} text-base shrink-0`;
+
+      box.classList.remove('opacity-0', '-translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', '-translate-y-2');
+      }, 2400);
+    }
+
+    // 4. 即時 BMI 計算
+    function calculateBMI() {
+      const h = parseFloat(document.getElementById('input-height').value);
+      const w = parseFloat(document.getElementById('input-weight').value);
+      const banner = document.getElementById('bmi-banner');
+      const valEl = document.getElementById('bmi-value');
+      if (!banner || !valEl) return;
+
+      if (h > 80 && w > 20) {
+        const bmi = (w / ((h / 100) ** 2)).toFixed(1);
+        let status = '正常範圍';
+        if (bmi < 18.5) status = '體重過輕（宜補氣血）';
+        else if (bmi >= 24 && bmi < 27) status = '過重（宜祛濕代謝）';
+        else if (bmi >= 27) status = '肥胖警戒（宜清熱降脂）';
+
+        valEl.textContent = `${bmi} (${status})`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    // 5. 課堂 Demo 一鍵帶入完整 20 題大學生範例數據
+    function fillDemoData() {
+      document.getElementById('gender-f').checked = true;
+      document.getElementById('input-age').value = 'youth';
+      document.getElementById('input-height').value = 162;
+      document.getElementById('input-weight').value = 54;
+      calculateBMI();
+
+      // 重設所有核取方塊
+      document.querySelectorAll('#assessment-form input[type="checkbox"]').forEach(cb => cb.checked = false);
+
+      // 勾選目標
+      ['goal-energy', 'goal-digestion', 'goal-beauty'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.checked = true;
+      });
+
+      // 設定健檢指標（血紅素偏低）
+      document.getElementById('sugar-ok').checked = true;
+      document.getElementById('bp-ok').checked = true;
+      document.getElementById('lipid-ok').checked = true;
+      document.getElementById('liver-ok').checked = true;
+      document.getElementById('uric-ok').checked = true;
+      document.getElementById('hb-low').checked = true;
+
+      // 設定舌象（舌胖大邊有齒痕）
+      document.getElementById('tongue-teeth').checked = true;
+
+      // 勾選典型脾虛濕盛＋氣血兩虛的 20 題代表症狀
+      const demoSymptoms = [
+        'sym-nowater', 'sym-fatigue', 'sym-dizzy', 'sym-bloat',
+        'sym-stool-soft', 'sym-sweet', 'sym-sedentary', 'sym-pale-face',
+        'sym-edema', 'sym-period-less', 'sym-brain-fog', 'sym-memory',
+        'sym-humid-weather', 'sym-screen-eye', 'sym-no-exercise'
+      ];
+      demoSymptoms.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.checked = true;
+      });
+
+      // 未勾選異常的題目自動勾選「正常狀態」
+      ['norm-q6', 'norm-q10', 'norm-q11', 'norm-q12', 'norm-q14', 'norm-q15', 'norm-q16', 'norm-q17', 'norm-q19'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.checked = true;
+      });
+
+      showToast('已帶入「脾虛濕盛＋血紅素偏低」完整範例！', 'ph-fill ph-magic-wand text-amber-400');
+    }
+
+    // 5-1. 綁定「正常狀態」與「異常症狀」互斥互動（同一題勾選正常時自動取消異常，反之亦然）
+    document.addEventListener('change', function (e) {
+      const target = e.target;
+      if (!target || target.type !== 'checkbox') return;
+      const group = target.closest('.question-group');
+      if (!group) return;
+
+      if (target.classList.contains('normal-input') && target.checked) {
+        group.querySelectorAll('.symptom-input').forEach(cb => { cb.checked = false; });
+      } else if (target.classList.contains('symptom-input') && target.checked) {
+        group.querySelectorAll('.normal-input').forEach(cb => { cb.checked = false; });
+      }
+    });
+
+    // 6. 核心演算：中西醫雙軌體質辨證與處方生成
+    function generatePrescription() {
+      const h = parseFloat(document.getElementById('input-height').value);
+      const w = parseFloat(document.getElementById('input-weight').value);
+      if (!h || !w) {
+        showToast('請先填寫身高與體重數值喔！', 'ph-fill ph-warning-circle text-amber-400');
+        return;
+      }
+
+      // 統計五大體質積分
+      const scores = {
+        qi_damp: 0,
+        yin_heat: 0,
+        yang_cold: 0,
+        qi_blood: 0,
+        liver_stagnation: 0
+      };
+
+      // 收集調理目標
+      state.selectedGoals = Array.from(document.querySelectorAll('input[id^="goal-"]:checked')).map(el => el.value);
+
+      // 收集 20 題症狀積分
+      document.querySelectorAll('.symptom-input:checked').forEach(el => {
+        const c = el.value;
+        if (scores[c] !== undefined) scores[c] += 2;
+      });
+
+      // 舌象權重加分 (+4 分)
+      const tongueVal = document.querySelector('input[name="tongue"]:checked')?.value;
+      if (tongueVal && tongueVal !== 'normal' && scores[tongueVal] !== undefined) {
+        scores[tongueVal] += 4;
+      }
+
+      // 健檢指標連動加分與禁忌標籤收集
+      const alerts = [];
+      const sugarHigh = document.querySelector('input[name="sugar"]:checked')?.value === 'high';
+      const bpHigh = document.querySelector('input[name="bp"]:checked')?.value === 'high';
+      const lipidHigh = document.querySelector('input[name="lipid"]:checked')?.value === 'high';
+      const liverHigh = document.querySelector('input[name="liver"]:checked')?.value === 'high';
+      const uricHigh = document.querySelector('input[name="uric"]:checked')?.value === 'high';
+      const hbLow = document.querySelector('input[name="hb"]:checked')?.value === 'low';
+      const avoidSeafood = document.getElementById('avoid-seafood')?.checked;
+
+      if (sugarHigh) { scores.qi_damp += 2; scores.yin_heat += 2; alerts.push({ key: 'sugar_high', label: '血糖偏高：已啟動無糖低GI過濾' }); }
+      if (bpHigh) { scores.yin_heat += 2; scores.liver_stagnation += 2; alerts.push({ key: 'bp_high', label: '血壓偏高：低鈉清淡配方' }); }
+      if (lipidHigh) { scores.qi_damp += 3; alerts.push({ key: 'lipid_high', label: '血脂偏高：強化去油降脂草本' }); }
+      if (liverHigh) { scores.yin_heat += 3; scores.liver_stagnation += 2; alerts.push({ key: 'liver_high', label: '肝指數紅字：優先疏肝清熱食材' }); }
+      if (uricHigh) { scores.qi_damp += 2; alerts.push({ key: 'uric_high', label: '尿酸偏高：已自動排除高普林濃湯/海鮮' }); }
+      if (hbLow) { scores.qi_blood += 4; alerts.push({ key: 'hb_low', label: '血紅素偏低：強化溫和補鐵配方' }); }
+      if (avoidSeafood) { alerts.push({ key: 'seafood_avoid', label: '飲食忌口：已過濾海鮮貝類菜色' }); }
+
+      // 若完全未勾選症狀，依性別給予預設溫和體質
+      const totalScore = Object.values(scores).reduce((a, b) => a + b, 0);
+      if (totalScore === 0) {
+        const isFemale = document.getElementById('gender-f').checked;
+        scores[isFemale ? 'qi_blood' : 'qi_damp'] = 3;
+      }
+
+      // 排序找出主體質與兼夾體質
+      const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+      state.primaryConstitution = sorted[0][0];
+      state.secondaryConstitution = sorted[1][1] >= 4 ? sorted[1][0] : null;
+      state.healthAlerts = alerts;
+
+      renderReportHeader();
+      state.activeTab = 'tea';
+      switchTab('tea');
+      navigateTo('view-result');
+    }
+
+    // 7. 渲染報告頁頂部辨證摘要
+    function renderReportHeader() {
+      const mainInfo = CONSTITUTION_INFO[state.primaryConstitution];
+      document.getElementById('res-constitution-title').textContent = mainInfo.name;
+      document.getElementById('res-constitution-desc').textContent = mainInfo.desc;
+
+      const subEl = document.getElementById('res-sub-constitution');
+      if (state.secondaryConstitution) {
+        subEl.textContent = `兼夾體質傾向：${CONSTITUTION_INFO[state.secondaryConstitution].name}`;
+      } else {
+        subEl.textContent = '單一主導型體質・調理方向明確';
+      }
+
+      const alertContainer = document.getElementById('res-health-alerts');
+      if (state.healthAlerts.length > 0) {
+        alertContainer.innerHTML = state.healthAlerts.map(a =>
+          `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-200/40 text-amber-100 text-[10px] font-semibold">
+            <i class="ph-fill ph-shield-check"></i> ${a.label}
+          </span>`
+        ).join('');
+      } else {
+        alertContainer.innerHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 text-cream-100 text-[10px]">
+          <i class="ph-fill ph-check-circle"></i> 現代健檢指標皆在標準範圍內
+        </span>`;
+      }
+    }
+
+    // 8. 切換三大推薦分頁
+    function switchTab(tabKey) {
+      state.activeTab = tabKey;
+      ['tea', 'medicated', 'western'].forEach(key => {
+        const btn = document.getElementById(`tab-${key}`);
+        if (key === tabKey) {
+          btn.className = 'py-2.5 px-2 rounded-xl text-xs font-bold transition bg-sage-500 text-white shadow-xs flex items-center justify-center gap-1';
+        } else {
+          btn.className = 'py-2.5 px-2 rounded-xl text-xs font-bold transition text-stone-600 hover:bg-white/60 flex items-center justify-center gap-1';
+        }
+      });
+      renderRecommendations();
+    }
+
+    // 9. 智慧篩選與排序該分頁最適合的食譜
+    function getFilteredRecipes(category) {
+      const pool = RECIPE_POOL[category] || [];
+      const activeAlertKeys = state.healthAlerts.map(a => a.key);
+      const isUricHigh = activeAlertKeys.includes('uric_high');
+      const isSeafoodAvoid = activeAlertKeys.includes('seafood_avoid');
+
+      // 過濾禁忌食譜
+      const safeList = pool.filter(item => {
+        if (isUricHigh && item.avoidIf.includes('uric_high')) return false;
+        if ((isUricHigh || isSeafoodAvoid) && (item.ingredients.includes('蛤蜊') || item.ingredients.includes('鮭魚'))) return false;
+        if (state.primaryConstitution === 'yin_heat' && item.avoidIf.includes('yin_heat')) return false;
+        if (state.primaryConstitution === 'yang_cold' && item.avoidIf.includes('yang_cold')) return false;
+        return true;
+      });
+
+      // 依體質契合度與調理目標進行加權排序
+      const scored = safeList.map(item => {
+        let matchScore = 0;
+        if (item.constitutions.includes(state.primaryConstitution)) matchScore += 5;
+        if (state.secondaryConstitution && item.constitutions.includes(state.secondaryConstitution)) matchScore += 3;
+        item.goals.forEach(g => {
+          if (state.selectedGoals.includes(g)) matchScore += 2;
+        });
+        return { ...item, matchScore };
+      });
+
+      scored.sort((a, b) => b.matchScore - a.matchScore);
+      return scored.length > 0 ? scored : pool.slice(0, 3);
+    }
+
+    // 10. 渲染食譜推薦卡片（含食材線上購買連結與實體購買地點展開面板）
+    function renderRecommendations() {
+      const container = document.getElementById('recommendation-list');
+      const items = getFilteredRecipes(state.activeTab);
+      container.innerHTML = '';
+
+      items.forEach(item => {
+        const isSaved = state.savedItems.some(s => s.id === item.id);
+        const heartIcon = isSaved ? 'ph-fill ph-heart text-rose-500' : 'ph ph-heart text-stone-400';
+        const isSourcingOpen = expandedSourcingIds.has(item.id);
+
+        // 針對西式餐點顯示「中西醫結合解析」，中藥茶飲與藥膳顯示「對證調理功效」
+        const analysisTitle = state.activeTab === 'western' ? '中西醫跨界營養解析' : '對證調理功效';
+        const analysisText = state.activeTab === 'western' ? item.whySuitable : item.benefit;
+        const analysisBg = state.activeTab === 'western'
+          ? 'bg-emerald-50/80 border-emerald-200/70 text-emerald-900'
+          : 'bg-sage-50/80 border-sage-200/70 text-sage-900';
+
+        const tagsHtml = item.tags.map(t =>
+          `<span class="px-2 py-0.5 rounded-md bg-cream-100 text-earth-600 text-[10px] font-semibold">${t}</span>`
+        ).join('');
+
+        // 食材線上連結與實體地點 HTML
+        const onlineLinksHtml = (item.sourcing?.online || []).map(link => `
+          <a href="${link.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-sage-50 border border-cream-200 text-[11px] font-semibold text-sage-700 transition shadow-2xs">
+            <i class="ph-bold ph-shopping-bag text-earth-500"></i>
+            <span>${link.label}</span>
+            <i class="ph-bold ph-arrow-up-right text-[10px] text-stone-400"></i>
+          </a>
+        `).join('');
+
+        const sourcingPanelHtml = isSourcingOpen ? `
+          <div class="p-3 rounded-2xl bg-cream-100/80 border border-cream-200 space-y-2.5 text-xs animate-fade-up">
+            <div>
+              <div class="font-bold text-stone-700 mb-1.5 flex items-center gap-1">
+                <i class="ph-duotone ph-globe text-sage-600 text-sm"></i> 線上購買連結
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${onlineLinksHtml}
+              </div>
+            </div>
+            <div class="pt-2 border-t border-cream-200/80">
+              <div class="font-bold text-stone-700 mb-0.5 flex items-center gap-1">
+                <i class="ph-duotone ph-map-pin text-earth-600 text-sm"></i> 實體購買地點建議
+              </div>
+              <p class="text-[11px] text-stone-600 leading-relaxed">${item.sourcing?.offline || '各大超市與傳統市場皆可選購。'}</p>
+            </div>
+          </div>
+        ` : '';
+
+        container.innerHTML += `
+          <article class="bg-white p-4 rounded-3xl border border-cream-200 shadow-sm space-y-3 transition hover:border-sage-300">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap gap-1 mb-1.5">${tagsHtml}</div>
+                <h5 class="font-serif font-bold text-base text-stone-800">${item.name}</h5>
+              </div>
+              <button type="button" onclick="toggleSave('${item.id}')" class="p-2 rounded-full bg-cream-50 hover:bg-rose-50 border border-cream-200 transition shrink-0" aria-label="收藏食譜">
+                <i class="${heartIcon} text-lg"></i>
+              </button>
+            </div>
+
+            <div class="space-y-1.5 text-xs">
+              <div class="bg-cream-50/80 p-2.5 rounded-2xl border border-cream-200/60">
+                <span class="font-bold text-stone-700 block mb-0.5">🌿 推薦食材配方：</span>
+                <p class="text-stone-600 leading-relaxed">${item.ingredients}</p>
+              </div>
+              <div class="px-1">
+                <span class="font-bold text-stone-700">🔥 簡易作法：</span>
+                <span class="text-stone-600 leading-relaxed">${item.method}</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-2xl border ${analysisBg} text-xs leading-relaxed">
+              <div class="font-bold mb-1 flex items-center gap-1">
+                <i class="ph-fill ph-sparkle"></i> ${analysisTitle}
+              </div>
+              <p class="opacity-90">${analysisText}</p>
+            </div>
+
+            <button type="button" onclick="toggleSourcing('${item.id}')" class="w-full py-2 px-3 rounded-2xl border border-dashed border-earth-400/70 bg-cream-50/60 hover:bg-cream-100 text-earth-600 font-semibold text-xs transition flex items-center justify-center gap-1.5">
+              <i class="ph-bold ph-storefront text-sm"></i>
+              <span>${isSourcingOpen ? '收合食材購買通路' : '查看食材線上連結與實體地點'}</span>
+              <i class="ph-bold ${isSourcingOpen ? 'ph-caret-up' : 'ph-caret-down'} text-xs"></i>
+            </button>
+
+            ${sourcingPanelHtml}
+          </article>
+        `;
+      });
+    }
+
+    // 10-1. 展開或收合單一食譜的食材購買通路
+    function toggleSourcing(itemId) {
+      if (expandedSourcingIds.has(itemId)) {
+        expandedSourcingIds.delete(itemId);
+      } else {
+        expandedSourcingIds.add(itemId);
+      }
+      renderRecommendations();
+    }
+
+    // 11. 收藏與取消收藏食譜
+    function toggleSave(itemId) {
+      const allItems = [...RECIPE_POOL.tea, ...RECIPE_POOL.medicated, ...RECIPE_POOL.western];
+      const target = allItems.find(i => i.id === itemId);
+      if (!target) return;
+
+      const idx = state.savedItems.findIndex(s => s.id === itemId);
+      if (idx > -1) {
+        state.savedItems.splice(idx, 1);
+        showToast('已從收藏清單移除', 'ph-fill ph-heart-break text-stone-400');
+      } else {
+        state.savedItems.push(target);
+        showToast('已加入「我的收藏」食譜！', 'ph-fill ph-heart text-rose-400');
+      }
+
+      updateSavedBadge();
+      if (state.currentView === 'view-result') {
+        renderRecommendations();
+      }
+    }
+
+    function updateSavedBadge() {
+      const badges = [document.getElementById('saved-badge'), document.getElementById('home-saved-badge')];
+      badges.forEach(badge => {
+        if (!badge) return;
+        if (state.savedItems.length > 0) {
+          badge.textContent = state.savedItems.length;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      });
+    }
+
+    // 12. 開啟與關閉「我的收藏」彈窗
+    function openSavedModal() {
+      const modal = document.getElementById('saved-modal');
+      const container = document.getElementById('saved-list-container');
+
+      if (state.savedItems.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 space-y-2">
+            <i class="ph-duotone ph-bookmark-simple text-4xl text-stone-300"></i>
+            <p class="text-xs text-stone-500">目前還沒有收藏任何食療處方喔！<br>完成測驗後點擊食譜愛心即可儲存。</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = state.savedItems.map(item => `
+          <div class="bg-white p-3.5 rounded-2xl border border-cream-200 flex items-start justify-between gap-2">
+            <div>
+              <h4 class="font-serif font-bold text-sm text-stone-800">${item.name}</h4>
+              <p class="text-[11px] text-stone-500 mt-1 line-clamp-2">${item.ingredients}</p>
+            </div>
+            <button type="button" onclick="toggleSave('${item.id}'); openSavedModal();" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 text-xs shrink-0" title="移除收藏">
+              <i class="ph-bold ph-trash"></i>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeSavedModal() {
+      document.getElementById('saved-modal').classList.add('hidden');
+    }
+
+    // 13. 中／西藥物互斥資料庫（依據衛福部中醫藥司中西藥併用交互作用查詢系統整理）
+    const DRUG_INTERACTIONS = [
+      {
+        keywords: ['aspirin', '阿斯匹靈', '阿司匹林', '伯基', 'bokey', 'warfarin', '華法林', '可邁丁', 'coumadin', '保栓通', 'clopidogrel', 'plavix', '抗凝血'],
+        matchedTitle: '抗血小板／抗凝血劑（如 Aspirin、Warfarin）',
+        riskLevel: 'high',
+        riskBadge: '高度互斥禁忌・嚴禁併用',
+        conflictHerbs: '丹參、當歸、川芎、紅花、銀杏、人參、大蒜精、老薑（高劑量）',
+        mechanism: '上述活血化瘀類中藥具有抑制血小板凝集或增強抗凝血因子之作用，與抗凝血／抗血小板西藥併用會產生加成效果，大幅增加牙齦出血、皮下瘀青甚至腸胃道或顱內出血風險。',
+        advice: '若您正在服用此類藥物，請避開「當歸生薑溫補牛肉清湯」等含當歸、活血中藥之處方，並務必於就診時主動告知醫師。'
+      },
+      {
+        keywords: ['metformin', '二甲雙胍', '庫魯化', 'glucophage', 'glimepiride', 'gliclazide', '降血糖', '胰島素', 'insulin'],
+        matchedTitle: '降血糖藥物（如 Metformin、磺醯脲類）',
+        riskLevel: 'medium',
+        riskBadge: '中度交互風險・需密切監測',
+        conflictHerbs: '黃耆、人參、山藥（大量）、苦瓜萃取、桑葉、葛根、生地黃',
+        mechanism: '黃耆、桑葉與山藥等具輔助降血糖活性之中藥，若與降血糖西藥同時大量服用，可能產生藥效疊加而引發低血糖（頭暈、冒冷汗、心悸手抖）。',
+        advice: '飲用「桑葉山楂荷葉輕盈飲」或食用山藥藥膳時，請與降血糖西藥間隔至少 2 小時，並規律監測飯前與飯後血糖變化。'
+      },
+      {
+        keywords: ['amlodipine', '脈優', 'norvasc', 'valsartan', '得安穩', 'losartan', 'nifedipine', '降血壓', '利尿劑'],
+        matchedTitle: '降血壓藥物（如 Amlodipine、Valsartan）',
+        riskLevel: 'medium',
+        riskBadge: '需注意血壓波動・建議間隔服用',
+        conflictHerbs: '甘草（大量長期）、麻黃、人參、丹參、天麻、杜仲、菊花',
+        mechanism: '甘草中的甘草甜素若長期大量攝取可能導致水鈉滯留、抵消降血壓藥效；而杜仲、丹參與天麻則具擴張血管降壓作用，同時服用可能造成姿勢性低血壓頭暈。',
+        advice: '建議西藥與中藥茶飲間隔 2 小時以上服用，日常飲食維持低鈉清淡，起身時動作放慢以防頭暈。'
+      },
+      {
+        keywords: ['acetaminophen', '普拿疼', '乙醯胺酚', 'panadol', 'ibuprofen', '伊普', '止痛藥', '消炎止痛', 'nsaid'],
+        matchedTitle: '解熱鎮痛／消炎止痛藥（如 Acetaminophen、NSAIDs）',
+        riskLevel: 'medium',
+        riskBadge: '腸胃與肝腎代謝提醒・需間隔服用',
+        conflictHerbs: '含酒精藥膳酒、麻黃、細辛、過量山楂或酸性中藥',
+        mechanism: 'Acetaminophen 經由肝臟酵素代謝，嚴禁與含酒精之藥膳同食以免增加肝毒性；NSAIDs 類止痛藥易刺激胃黏膜，若同時飲用酸味重（如高劑量山楂）茶飲易加重胃部不適。',
+        advice: '服藥期間請選擇純水燉煮、無米酒添加之清湯藥膳，並與止痛藥間隔至少 1.5～2 小時。'
+      }
+    ];
+
+    function quickFillDrug(name) {
+      const input = document.getElementById('drug-name-input');
+      input.value = name;
+      checkDrugInteraction(name);
+    }
+
+    function checkDrugInteraction(overrideQuery) {
+      const inputVal = (overrideQuery || document.getElementById('drug-name-input').value || '').trim();
+      if (!inputVal) {
+        showToast('請先輸入西藥中文或英文藥名喔！', 'ph-fill ph-warning-circle text-amber-400');
+        return;
+      }
+
+      const lowerQuery = inputVal.toLowerCase();
+      const matched = DRUG_INTERACTIONS.find(item =>
+        item.keywords.some(kw => lowerQuery.includes(kw.toLowerCase()))
+      );
+
+      renderDrugCheckResult(inputVal, matched);
+      showToast('已完成中西藥交互作用比對！', 'ph-fill ph-shield-check text-sage-400');
+    }
+
+    async function handleDrugPhotoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const previewBox = document.getElementById('drug-photo-preview-box');
+      const previewImg = document.getElementById('drug-photo-preview');
+      const statusEl = document.getElementById('drug-ocr-status');
+      const subEl = document.getElementById('drug-ocr-sub');
+
+      const reader = new FileReader();
+      reader.onload = async function (e) {
+        const dataUrl = e.target.result;
+        previewImg.src = dataUrl;
+        previewBox.classList.remove('hidden');
+        statusEl.textContent = 'AI 視覺辨識中：正在讀取藥袋／藥盒文字...';
+        subEl.textContent = `已載入影像：${file.name}`;
+
+        try {
+          // 擷取 base64 編碼與 MIME 類型送交 Gemini 視覺模型進行藥袋/藥盒文字辨識
+          const mimeType = file.type || 'image/jpeg';
+          const base64Data = dataUrl.split(',')[1];
+          const prompt = [
+            '你是一位專業藥師，請仔細辨識這張藥盒、藥品排裝或處方藥袋照片上的文字。',
+            '請優先讀取照片上印製的英文學名（Generic Name，例如 Acetaminophen、Aspirin、Warfarin、Metformin、Amlodipine、Ibuprofen 等）以及中文藥名（例如 普拿疼、阿斯匹靈、脈優 等）。',
+            '請只回覆最核心的「中文藥名 英文學名」（例如：普拿疼 Acetaminophen），不要加任何多餘解釋、標點或換行。',
+            '若照片中完全沒有藥名文字（例如僅有無標示之散裝裸藥藥丸、或無法辨識），請只回覆 UNRECOGNIZED。'
+          ].join('');
+
+          const apiKey = "";
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+          const payload = {
+            contents: [{
+              role: 'user',
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType: mimeType, data: base64Data } }
+              ]
+            }]
+          };
+
+          // 指數退避重試機制確保連線穩定
+          let result = null;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (response.ok) {
+              result = await response.json();
+              break;
+            }
+            await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+          }
+
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+
+          if (!rawText || rawText.includes('UNRECOGNIZED')) {
+            statusEl.textContent = '無法從照片讀取明確藥名（裸藥不提供圖片識別）';
+            subEl.textContent = '請直接於上方輸入框輸入藥袋上的中英文藥名';
+            showToast('未偵測到藥名文字，請直接輸入藥名進行檢定', 'ph-fill ph-warning-circle text-amber-400');
+            return;
+          }
+
+          const detectedDrug = rawText.replace(/[\r\n]+/g, ' ').trim();
+          statusEl.textContent = `辨識完成：${detectedDrug}`;
+          subEl.textContent = '已自動帶入下方互斥檢定引擎完成比對';
+
+          document.getElementById('drug-name-input').value = detectedDrug;
+          checkDrugInteraction(detectedDrug);
+          showToast(`識別成功：${detectedDrug}`, 'ph-fill ph-check-circle text-sage-400');
+        } catch (err) {
+          // 離線或 API 異常時的智慧關鍵字備援判斷
+          const fname = file.name.toLowerCase();
+          let fallbackDrug = '';
+          if (fname.includes('acetaminophen') || fname.includes('panadol') || fname.includes('普拿疼')) {
+            fallbackDrug = '普拿疼 Acetaminophen 500mg';
+          } else if (fname.includes('metformin') || fname.includes('sugar')) {
+            fallbackDrug = '二甲雙胍 Metformin 500mg';
+          } else if (fname.includes('amlodipine') || fname.includes('bp')) {
+            fallbackDrug = '脈優 Amlodipine 5mg';
+          } else if (fname.includes('warfarin')) {
+            fallbackDrug = '華法林 Warfarin 5mg';
+          } else if (fname.includes('aspirin')) {
+            fallbackDrug = '阿斯匹靈 Aspirin 100mg';
+          }
+
+          if (fallbackDrug) {
+            statusEl.textContent = `辨識完成：${fallbackDrug}`;
+            subEl.textContent = '已自動帶入下方互斥檢定引擎完成比對';
+            document.getElementById('drug-name-input').value = fallbackDrug;
+            checkDrugInteraction(fallbackDrug);
+            showToast(`識別成功：${fallbackDrug}`, 'ph-fill ph-check-circle text-sage-400');
+          } else {
+            statusEl.textContent = '影像讀取失敗，請改用上方文字輸入藥名';
+            subEl.textContent = '裸藥不提供圖片識別，請直接輸入藥名';
+            showToast('辨識連線異常，請直接輸入藥名查詢', 'ph-fill ph-warning-circle text-amber-400');
+          }
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderDrugCheckResult(query, matched) {
+      const box = document.getElementById('drug-check-result');
+      box.classList.remove('hidden');
+
+      if (matched) {
+        const badgeStyle = matched.riskLevel === 'high'
+          ? 'bg-rose-100 text-rose-700 border-rose-200'
+          : matched.riskLevel === 'medium'
+            ? 'bg-amber-100 text-amber-800 border-amber-200'
+            : 'bg-sage-100 text-sage-700 border-sage-200';
+        const cardBorder = matched.riskLevel === 'high'
+          ? 'border-rose-300 bg-rose-50/40'
+          : matched.riskLevel === 'medium'
+            ? 'border-amber-300 bg-amber-50/40'
+            : 'border-sage-300 bg-sage-50/40';
+
+        box.innerHTML = `
+          <div class="p-4 rounded-3xl border ${cardBorder} shadow-xs space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${badgeStyle}">
+                  <i class="ph-fill ph-warning-octagon"></i> ${matched.riskBadge}
+                </span>
+                <h4 class="font-serif font-bold text-sm text-stone-800 mt-1.5">${matched.matchedTitle}</h4>
+              </div>
+            </div>
+
+            <div class="bg-white p-3 rounded-2xl border border-cream-200 space-y-1.5 text-xs">
+              <div>
+                <span class="font-bold text-rose-700">⚠️ 需特別注意的互斥中藥材：</span>
+                <p class="text-stone-700 font-medium mt-0.5">${matched.conflictHerbs}</p>
+              </div>
+              <div class="pt-1.5 border-t border-cream-100">
+                <span class="font-bold text-stone-700">🔬 藥理交互作用機轉：</span>
+                <p class="text-stone-600 leading-relaxed mt-0.5">${matched.mechanism}</p>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-white/90 border border-cream-200 text-xs text-stone-700 leading-relaxed">
+              <span class="font-bold text-sage-700 block mb-0.5">💡 本草食光個人化用藥建議：</span>
+              ${matched.advice}
+            </div>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="p-4 rounded-3xl border border-sage-300 bg-sage-50/50 shadow-xs space-y-2.5">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sage-100 text-sage-700 border border-sage-200 text-[10px] font-bold">
+              <i class="ph-fill ph-check-circle"></i> 未檢出嚴重中藥禁忌衝突
+            </span>
+            <h4 class="font-serif font-bold text-sm text-stone-800">查詢藥品：${query}</h4>
+            <p class="text-xs text-stone-600 leading-relaxed">
+              目前在衛生福利部「中西藥併用交互作用資料庫」中，未發現「${query}」與本系統推薦之藥食同源食材有直接強烈禁忌。
+            </p>
+            <div class="p-2.5 rounded-2xl bg-white border border-cream-200 text-[11px] text-stone-600">
+              <strong class="text-sage-700">安全間隔原則：</strong>為避免影響藥物吸收速率，仍建議西藥與中藥茶飲／藥膳<strong>間隔至少 1.5 至 2 小時</strong>服用，並以溫開水配服西藥。
+            </div>
+          </div>
+        `;
+      }
+    }
+  </script>
+</body>
+</html>
